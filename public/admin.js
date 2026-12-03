@@ -5,8 +5,11 @@ const loginFeedback = document.querySelector("#login-feedback");
 const dashboardFeedback = document.querySelector("#dashboard-feedback");
 const rows = document.querySelector("#enquiry-rows");
 const searchInput = document.querySelector("#search-input");
+const statusFilter = document.querySelector("#status-filter");
 const editDialog = document.querySelector("#edit-dialog");
 const editForm = document.querySelector("#edit-form");
+const notificationButton = document.querySelector("#notification-button");
+const notificationCount = document.querySelector("#notification-count");
 let currentPage = 1;
 let pageCount = 1;
 let searchTimer;
@@ -21,20 +24,41 @@ async function request(url, options = {}) {
   return result;
 }
 
+const headerLogoutButton = document.querySelector("#header-logout-button");
+
 function showLogin() {
   dashboardView.hidden = true;
   loginView.hidden = false;
+  headerLogoutButton.hidden = true;
+  notificationButton.hidden = true;
 }
 
 function showDashboard() {
   loginView.hidden = true;
   dashboardView.hidden = false;
+  headerLogoutButton.hidden = false;
+  notificationButton.hidden = false;
   loadEnquiries();
 }
 
 function setFeedback(element, message, type = "") {
   element.textContent = message;
   element.className = `form-feedback ${type}`;
+}
+
+async function loadAdminProducts() {
+  try {
+    const response = await fetch("/api/products", { credentials: "same-origin" });
+    if (!response.ok) throw new Error("Could not load phones.");
+    const products = await response.json();
+    const select = editForm.elements.namedItem("product");
+    select.replaceChildren();
+    for (const product of products) {
+      select.append(new Option(product, product));
+    }
+  } catch (error) {
+    setFeedback(document.querySelector("#edit-feedback"), error.message, "error-message");
+  }
 }
 
 async function checkSession() {
@@ -46,6 +70,14 @@ async function checkSession() {
     showLogin();
   }
 }
+
+document.querySelector("#toggle-password").addEventListener("click", (event) => {
+  const password = loginForm.elements.namedItem("password");
+  const showPassword = password.type === "password";
+  password.type = showPassword ? "text" : "password";
+  event.currentTarget.textContent = showPassword ? "Hide" : "Show";
+  event.currentTarget.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
+});
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -67,13 +99,16 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
-document.querySelector("#logout-button").addEventListener("click", async () => {
+async function logout() {
   try {
     await request("/api/logout", { method: "POST" });
   } finally {
     showLogin();
   }
-});
+}
+
+document.querySelector("#logout-button").addEventListener("click", logout);
+headerLogoutButton.addEventListener("click", logout);
 
 searchInput.addEventListener("input", () => {
   clearTimeout(searchTimer);
@@ -81,6 +116,11 @@ searchInput.addEventListener("input", () => {
     currentPage = 1;
     loadEnquiries();
   }, 250);
+});
+
+statusFilter.addEventListener("change", () => {
+  currentPage = 1;
+  loadEnquiries();
 });
 
 document.querySelector("#previous-page").addEventListener("click", () => {
@@ -107,38 +147,49 @@ function addCell(row, value) {
 async function loadEnquiries() {
   setFeedback(dashboardFeedback, "");
   try {
-    const params = new URLSearchParams({ q: searchInput.value, page: String(currentPage) });
+    const params = new URLSearchParams({ q: searchInput.value, status: statusFilter.value, page: String(currentPage) });
     const result = await request(`/api/admin/enquiries?${params}`);
     rows.replaceChildren();
     document.querySelector("#empty-state").hidden = result.items.length > 0;
     pageCount = Math.max(1, Math.ceil(result.total / result.pageSize));
     document.querySelector("#result-summary").textContent = `${result.total} ${result.total === 1 ? "enquiry" : "enquiries"}`;
     document.querySelector("#page-label").textContent = `Page ${currentPage} of ${pageCount}`;
+    if (result.stats) {
+      document.querySelector("#stat-all").textContent = result.stats.all;
+      document.querySelector("#stat-new").textContent = result.stats.new;
+      document.querySelector("#stat-contacted").textContent = result.stats.contacted;
+      document.querySelector("#stat-closed").textContent = result.stats.closed;
+      const newCount = Number(result.stats.new);
+      notificationCount.textContent = newCount > 99 ? "99+" : String(newCount);
+      notificationCount.hidden = newCount === 0;
+      notificationButton.setAttribute("aria-label", newCount === 1 ? "1 new enquiry" : `${newCount} new enquiries`);
+    }
     document.querySelector("#previous-page").disabled = currentPage <= 1;
     document.querySelector("#next-page").disabled = currentPage >= pageCount;
 
     for (const enquiry of result.items) {
       const row = document.createElement("tr");
+      const enquiryNumber = addCell(row, `ENQ-${String(enquiry.id).padStart(4, "0")}`);
+      enquiryNumber.className = "enquiry-number";
       addCell(row, enquiry.name);
       addCell(row, enquiry.phone);
       addCell(row, enquiry.product);
       const message = addCell(row, enquiry.message);
       message.className = "message-cell";
       const statusCell = document.createElement("td");
-      const statusSelect = document.createElement("select");
-      statusSelect.className = `status-select status-${enquiry.status.toLowerCase()}`;
-      statusSelect.setAttribute("aria-label", `Status for ${enquiry.name}`);
-      for (const status of ["New", "Contacted", "Closed"]) {
-        const option = document.createElement("option");
-        option.value = status;
-        option.textContent = status;
-        option.selected = status === enquiry.status;
-        statusSelect.append(option);
-      }
-      statusSelect.addEventListener("change", () => updateStatus(enquiry.id, statusSelect));
-      statusCell.append(statusSelect);
+      const statusBadge = document.createElement("span");
+      statusBadge.className = `status-badge status-${enquiry.status.toLowerCase()}`;
+      statusBadge.textContent = enquiry.status;
+      statusCell.append(statusBadge);
       row.append(statusCell);
-      addCell(row, new Date(enquiry.createdAt).toLocaleString());
+      addCell(row, new Date(enquiry.createdAt).toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: true
+      }));
       const actions = document.createElement("td");
       actions.className = "row-actions";
       const editButton = document.createElement("button");
@@ -216,4 +267,13 @@ async function deleteEnquiry(enquiry) {
 
 document.querySelector("#close-dialog").addEventListener("click", () => editDialog.close());
 document.querySelector("#cancel-edit").addEventListener("click", () => editDialog.close());
+notificationButton.addEventListener("click", () => {
+  statusFilter.value = "New";
+  currentPage = 1;
+  loadEnquiries();
+});
+setInterval(() => {
+  if (!dashboardView.hidden) loadEnquiries();
+}, 15000);
+loadAdminProducts();
 checkSession();

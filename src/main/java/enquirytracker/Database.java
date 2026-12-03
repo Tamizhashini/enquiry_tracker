@@ -7,7 +7,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Database {
     private final String url;
@@ -28,7 +30,7 @@ public class Database {
         String enquiries = "CREATE TABLE IF NOT EXISTS enquiries ("
                 + "id INT PRIMARY KEY AUTO_INCREMENT,"
                 + "name VARCHAR(100) NOT NULL,"
-                + "phone VARCHAR(30) NOT NULL,"
+                + "phone VARCHAR(10) NOT NULL,"
                 + "product VARCHAR(100) NOT NULL,"
                 + "message VARCHAR(1000) NOT NULL,"
                 + "status VARCHAR(20) NOT NULL DEFAULT 'New',"
@@ -39,9 +41,76 @@ public class Database {
                 + "username VARCHAR(80) PRIMARY KEY,"
                 + "password_hash VARCHAR(300) NOT NULL"
                 + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+        String customers = "CREATE TABLE IF NOT EXISTS customers ("
+                + "id INT PRIMARY KEY AUTO_INCREMENT,"
+                + "name VARCHAR(100) NOT NULL,"
+                + "phone VARCHAR(10) NOT NULL UNIQUE,"
+                + "password_hash VARCHAR(300) NOT NULL,"
+                + "created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP"
+                + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
+        String mobileProducts = "CREATE TABLE IF NOT EXISTS mobile_products ("
+                + "id INT PRIMARY KEY AUTO_INCREMENT,"
+                + "name VARCHAR(100) NOT NULL UNIQUE,"
+                + "active BOOLEAN NOT NULL DEFAULT TRUE"
+                + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
         try (Connection connection = connect(); Statement statement = connection.createStatement()) {
             statement.execute(enquiries);
             statement.execute(admins);
+            statement.execute(customers);
+            statement.execute(mobileProducts);
+            seedMobileProducts(statement);
+        }
+    }
+
+    private void seedMobileProducts(Statement statement) throws SQLException {
+        String[] products = {
+            "Apple iPhone 16",
+            "Apple iPhone 15",
+            "Apple iPhone 14",
+            "Samsung Galaxy S24",
+            "Samsung Galaxy S23",
+            "Samsung Galaxy A55",
+            "Samsung Galaxy A35",
+            "Google Pixel 9",
+            "Google Pixel 8",
+            "OnePlus 12",
+            "OnePlus Nord CE 3",
+            "Xiaomi 14",
+            "Xiaomi Redmi Note 13",
+            "Vivo V30",
+            "Vivo Y27",
+            "Oppo Reno 11",
+            "Oppo A78",
+            "Realme 12 Pro",
+            "Motorola Edge 50",
+            "Nothing Phone 2",
+            "Other mobile phone"
+        };
+        for (String product : products) {
+            statement.executeUpdate("INSERT IGNORE INTO mobile_products (name) VALUES ('"
+                    + product.replace("'", "''") + "')");
+        }
+    }
+
+    public java.util.List<String> getMobileProducts() throws SQLException {
+        java.util.List<String> products = new java.util.ArrayList<>();
+        String sql = "SELECT name FROM mobile_products WHERE active = TRUE ORDER BY name";
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+            while (result.next()) {
+                products.add(result.getString("name"));
+            }
+        }
+        return products;
+    }
+
+    public boolean mobileProductExists(String name) throws SQLException {
+        String sql = "SELECT 1 FROM mobile_products WHERE active = TRUE AND name = ?";
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, name);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
         }
     }
 
@@ -64,6 +133,39 @@ public class Database {
         }
     }
 
+    public boolean customerExists(String phone) throws SQLException {
+        String sql = "SELECT 1 FROM customers WHERE phone = ?";
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, phone);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
+        }
+    }
+
+    public void registerCustomer(String name, String phone, String passwordHash) throws SQLException {
+        String sql = "INSERT INTO customers (name, phone, password_hash) VALUES (?, ?, ?)";
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, name);
+            statement.setString(2, phone);
+            statement.setString(3, passwordHash);
+            statement.executeUpdate();
+        }
+    }
+
+    public String authenticateCustomer(String phone, char[] password) throws Exception {
+        String sql = "SELECT name, password_hash FROM customers WHERE phone = ?";
+        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, phone);
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next() && PasswordUtil.verify(password, result.getString("password_hash"))) {
+                    return result.getString("name");
+                }
+                return null;
+            }
+        }
+    }
+
     public void createEnquiry(String name, String phone, String product, String message) throws SQLException {
         String sql = "INSERT INTO enquiries (name, phone, product, message) VALUES (?, ?, ?, ?)";
         try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -75,16 +177,23 @@ public class Database {
         }
     }
 
-    public List<Enquiry> findEnquiries(String search, int limit, int offset) throws SQLException {
+    public List<Enquiry> findEnquiries(String search, String status, int limit, int offset) throws SQLException {
+        boolean hasStatus = !status.isBlank();
         String sql = "SELECT id, name, phone, product, message, status, created_at FROM enquiries "
-                + "WHERE name LIKE ? OR phone LIKE ? ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?";
+                + "WHERE (name LIKE ? OR phone LIKE ?)";
+        if (hasStatus) sql += " AND status = ?";
+        sql += " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?";
         List<Enquiry> enquiries = new ArrayList<>();
         try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
             String pattern = "%" + search + "%";
             statement.setString(1, pattern);
             statement.setString(2, pattern);
-            statement.setInt(3, limit);
-            statement.setInt(4, offset);
+            int nextParameter = 3;
+            if (hasStatus) {
+                statement.setString(nextParameter++, status);
+            }
+            statement.setInt(nextParameter++, limit);
+            statement.setInt(nextParameter, offset);
             try (ResultSet result = statement.executeQuery()) {
                 while (result.next()) {
                     enquiries.add(readEnquiry(result));
@@ -94,17 +203,39 @@ public class Database {
         return enquiries;
     }
 
-    public int countEnquiries(String search) throws SQLException {
-        String sql = "SELECT COUNT(*) FROM enquiries WHERE name LIKE ? OR phone LIKE ?";
+    public int countEnquiries(String search, String status) throws SQLException {
+        boolean hasStatus = !status.isBlank();
+        String sql = "SELECT COUNT(*) FROM enquiries WHERE (name LIKE ? OR phone LIKE ?)";
+        if (hasStatus) sql += " AND status = ?";
         try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
             String pattern = "%" + search + "%";
             statement.setString(1, pattern);
             statement.setString(2, pattern);
+            if (hasStatus) statement.setString(3, status);
             try (ResultSet result = statement.executeQuery()) {
                 result.next();
                 return result.getInt(1);
             }
         }
+    }
+
+    public Map<String, Integer> countEnquiryStatuses() throws SQLException {
+        Map<String, Integer> totals = new HashMap<>();
+        totals.put("all", 0);
+        totals.put("new", 0);
+        totals.put("contacted", 0);
+        totals.put("closed", 0);
+        String sql = "SELECT status, COUNT(*) AS total FROM enquiries GROUP BY status";
+        try (Connection connection = connect(); Statement statement = connection.createStatement();
+             ResultSet result = statement.executeQuery(sql)) {
+            while (result.next()) {
+                String status = result.getString("status").toLowerCase();
+                int count = result.getInt("total");
+                totals.put(status, count);
+                totals.put("all", totals.get("all") + count);
+            }
+        }
+        return totals;
     }
 
     public Enquiry findEnquiry(int id) throws SQLException {

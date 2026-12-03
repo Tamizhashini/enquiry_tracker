@@ -15,7 +15,6 @@ import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 
@@ -24,11 +23,10 @@ public class Main {
     private static final int MAX_BODY_BYTES = 16_384;
     private static final long SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000L;
     private static final SecureRandom RANDOM = new SecureRandom();
-        private static final Set<String> PRODUCTS = Set.of("Apple iPhone", "Samsung Galaxy S series",
-            "Samsung Galaxy A series", "Google Pixel", "Other mobile phone");
 
     private final Database database;
     private final Map<String, Long> sessions = new ConcurrentHashMap<>();
+    private final Map<String, Long> customerSessions = new ConcurrentHashMap<>();
 
     private Main(Database database) {
         this.database = database;
@@ -99,7 +97,41 @@ public class Main {
             String path = exchange.getRequestURI().getPath();
             String method = exchange.getRequestMethod();
 
+            if (path.equals("/api/products") && method.equals("GET")) {
+                java.util.List<String> products = database.getMobileProducts();
+                StringBuilder json = new StringBuilder("[");
+                for (int i = 0; i < products.size(); i++) {
+                    if (i > 0) json.append(',');
+                    json.append(Json.quote(products.get(i)));
+                }
+                json.append(']');
+                sendJson(exchange, 200, json.toString());
+                return;
+            }
+            if (path.equals("/api/customer/register") && method.equals("POST")) {
+                registerCustomer(exchange);
+                return;
+            }
+            if (path.equals("/api/customer/login") && method.equals("POST")) {
+                customerLogin(exchange);
+                return;
+            }
+            if (path.equals("/api/customer/logout") && method.equals("POST")) {
+                String token = cookieToken(exchange, "customer_session");
+                if (token != null) customerSessions.remove(token);
+                exchange.getResponseHeaders().add("Set-Cookie", "customer_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0");
+                sendJson(exchange, 200, "{\"message\":\"Signed out.\"}");
+                return;
+            }
+            if (path.equals("/api/customer/session") && method.equals("GET")) {
+                sendJson(exchange, 200, "{\"authenticated\":" + currentCustomerSession(exchange) + "}");
+                return;
+            }
             if (path.equals("/api/enquiries") && method.equals("POST")) {
+                if (!currentCustomerSession(exchange)) {
+                    sendJson(exchange, 401, "{\"error\":\"Please register or sign in before sending an enquiry.\"}");
+                    return;
+                }
                 Map<String, String> form = readForm(exchange);
                 validateEnquiry(form, false);
                 database.createEnquiry(form.get("name").trim(), form.get("phone").trim(),
@@ -136,6 +168,84 @@ public class Main {
             sendJson(exchange, 404, "{\"error\":\"Not found.\"}");
         }
 
+        private void registerCustomer(HttpExchange exchange) throws Exception {
+            Map<String, String> form = readForm(exchange);
+            String name = form.getOrDefault("name", "").trim();
+            String phone = form.getOrDefault("phone", "").trim();
+            char[] password = form.getOrDefault("password", "").toCharArray();
+            try {
+                if (!name.matches("[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]{1,99}")) {
+                    throw new IllegalArgumentException("Enter a valid name.");
+                }
+                if (!phone.matches("[0-9]{10}")) {
+                    throw new IllegalArgumentException("Enter a valid 10-digit mobile number.");
+                }
+                if (password.length < 8) {
+                    throw new IllegalArgumentException("Password must be at least 8 characters.");
+                }
+                if (database.customerExists(phone)) {
+                    throw new IllegalArgumentException("A customer account already exists with this mobile number.");
+                }
+                database.registerCustomer(name, phone, PasswordUtil.hash(password));
+                createCustomerSession(exchange);
+                sendJson(exchange, 201, "{\"message\":\"Account created. Welcome!\"}");
+            } finally {
+                java.util.Arrays.fill(password, '\0');
+            }
+        }
+
+        private void customerLogin(HttpExchange exchange) throws Exception {
+            Map<String, String> form = readForm(exchange);
+            String phone = form.getOrDefault("phone", "").trim();
+            char[] password = form.getOrDefault("password", "").toCharArray();
+            try {
+                if (!phone.matches("[0-9]{10}")) {
+                    throw new IllegalArgumentException("Enter a valid 10-digit mobile number.");
+                }
+                String name = database.authenticateCustomer(phone, password);
+                if (name == null) {
+                    sendJson(exchange, 401, "{\"error\":\"Mobile number or password is incorrect.\"}");
+                    return;
+                }
+                createCustomerSession(exchange);
+                sendJson(exchange, 200, "{\"message\":\"Signed in.\",\"name\":" + Json.quote(name) + "}");
+            } finally {
+                java.util.Arrays.fill(password, '\0');
+            }
+        }
+
+        private void createCustomerSession(HttpExchange exchange) {
+            byte[] tokenBytes = new byte[32];
+            RANDOM.nextBytes(tokenBytes);
+            String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+            customerSessions.put(token, System.currentTimeMillis() + SESSION_LIFETIME_MS);
+            exchange.getResponseHeaders().add("Set-Cookie", "customer_session=" + token
+                    + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800");
+        }
+
+        private boolean currentCustomerSession(HttpExchange exchange) {
+            String token = cookieToken(exchange, "customer_session");
+            if (token == null) return false;
+            Long expiresAt = customerSessions.get(token);
+            if (expiresAt == null) return false;
+            if (expiresAt < System.currentTimeMillis()) {
+                customerSessions.remove(token);
+                return false;
+            }
+            return true;
+        }
+
+        private String cookieToken(HttpExchange exchange, String cookieName) {
+            String cookie = exchange.getRequestHeaders().getFirst("Cookie");
+            if (cookie == null) return null;
+            String prefix = cookieName + "=";
+            for (String part : cookie.split(";")) {
+                String trimmed = part.trim();
+                if (trimmed.startsWith(prefix)) return trimmed.substring(prefix.length());
+            }
+            return null;
+        }
+
         private void login(HttpExchange exchange) throws Exception {
             Map<String, String> form = readForm(exchange);
             String username = form.getOrDefault("username", "").trim();
@@ -162,12 +272,22 @@ public class Main {
         private void listEnquiries(HttpExchange exchange) throws Exception {
             Map<String, String> query = parseParameters(exchange.getRequestURI().getRawQuery());
             String search = query.getOrDefault("q", "").trim();
+            String status = query.getOrDefault("status", "").trim();
+            if (!status.isEmpty()) validateStatus(status);
             int page = parsePositiveInt(query.getOrDefault("page", "1"), "page");
-            int total = database.countEnquiries(search);
-            var enquiries = database.findEnquiries(search, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+            int total = database.countEnquiries(search, status);
+            var enquiries = database.findEnquiries(search, status, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+            Map<String, Integer> stats = database.countEnquiryStatuses();
             sendJson(exchange, 200, "{\"items\":" + Json.enquiries(enquiries)
                     + ",\"page\":" + page + ",\"pageSize\":" + PAGE_SIZE
-                    + ",\"total\":" + total + "}");
+                    + ",\"total\":" + total
+                    + ",\"stats\":{"
+                    + "\"all\":" + stats.get("all")
+                    + ",\"new\":" + stats.get("new")
+                    + ",\"contacted\":" + stats.get("contacted")
+                    + ",\"closed\":" + stats.get("closed")
+                    + "}}"
+                    );
         }
 
         private void changeEnquiry(HttpExchange exchange, String path, String method) throws Exception {
@@ -239,14 +359,16 @@ public class Main {
         }
     }
 
-    private static void validateEnquiry(Map<String, String> form, boolean includeStatus) {
+    private void validateEnquiry(Map<String, String> form, boolean includeStatus) throws java.sql.SQLException {
         String name = form.getOrDefault("name", "").trim();
         String phone = form.getOrDefault("phone", "").trim();
         String product = form.getOrDefault("product", "").trim();
         String message = form.getOrDefault("message", "").trim();
-        if (name.length() < 2 || name.length() > 100) throw new IllegalArgumentException("Name must be 2 to 100 characters.");
-        if (!phone.matches("[0-9+().\\s-]{7,30}")) throw new IllegalArgumentException("Enter a valid phone number (7 to 30 characters).");
-        if (!PRODUCTS.contains(product)) throw new IllegalArgumentException("Choose a product from the list.");
+        if (name.length() < 2 || name.length() > 100 || !name.matches("[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]{1,99}")) {
+            throw new IllegalArgumentException("Enter a valid name using 2 to 100 letters and name punctuation.");
+        }
+        if (!phone.matches("[0-9]{10}")) throw new IllegalArgumentException("Enter a valid 10-digit mobile number.");
+        if (!database.mobileProductExists(product)) throw new IllegalArgumentException("Choose a product from the list.");
         if (message.isEmpty() || message.length() > 1000) throw new IllegalArgumentException("Message must be 1 to 1000 characters.");
         if (includeStatus) validateStatus(form.getOrDefault("status", ""));
     }

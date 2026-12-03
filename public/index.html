@@ -4,41 +4,60 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f2f5ef">
-  <title>Enquire about a phone | Pocket Shop</title>
+  <title>Enquire about a phone | TTD Mobile Shop</title>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="stylesheet" href="/styles.css">
   <script src="/app.js" defer></script>
 </head>
 <body class="customer-page">
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Pocket Shop home"><span class="brand-mark">P</span><span>Pocket Shop</span></a>
-    <a class="admin-link" href="/admin.html">Staff sign in <span aria-hidden="true">&#8599;</span></a>
+    <a class="brand" href="/" aria-label="TTD Mobile Shop home"><span class="brand-mark">T</span><span class="brand-copy"><strong>TTD Mobile Shop</strong><small>Customer enquiries</small></span></a>
+    <nav class="header-actions" aria-label="Account navigation"><a id="customer-account-button" class="header-action" href="#customer-auth-view">Customer account</a><a class="header-action" href="/admin.html">Staff login</a></nav>
   </header>
-  <main>
-    <section class="intro" aria-labelledby="page-title">
-      <div class="intro-copy">
-        <p class="eyebrow">A better phone starts with a good question</p>
-        <h1 id="page-title">Find the phone<br>that fits <em>your life.</em></h1>
-        <p class="intro-text">Tell us what you’re looking for. Our team will get back to you with honest advice and options that suit your needs.</p>
-        <div class="shop-note"><span class="note-dot"></span> Local advice. No pressure.</div>
+  <main class="contact-page">
+    <section id="customer-auth-view" class="auth-card" aria-labelledby="customer-auth-title">
+      <div class="auth-heading">
+        <span class="auth-icon" aria-hidden="true">&#9786;</span>
+        <p class="eyebrow">TTD Mobile Shop</p>
+        <h1 id="customer-auth-title">Welcome</h1>
+        <p>Register or sign in before submitting an enquiry.</p>
       </div>
-      <figure class="phone-image">
-        <img src="https://images.unsplash.com/photo-1511709268805-4e4b001d3b3a?auto=format&amp;fit=crop&amp;w=1200&amp;q=85" alt="A modern smartphone viewed from the back">
-        <figcaption>Let’s find your next everyday essential.</figcaption>
-      </figure>
+      <div class="auth-tabs" role="tablist" aria-label="Customer account options">
+        <button id="register-tab" class="auth-tab active" type="button" role="tab" aria-controls="customer-register-form">Register</button>
+        <button id="login-tab" class="auth-tab" type="button" role="tab" aria-controls="customer-login-form">Sign in</button>
+      </div>
+      <form id="customer-register-form" class="auth-form">
+        <label class="field"><span>Full Name *</span><input name="name" autocomplete="name" minlength="2" maxlength="100" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]*" title="Enter a valid name" placeholder="Enter your full name" required></label>
+        <label class="field"><span>Mobile Number *</span><input name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits" placeholder="9876543210" required></label>
+        <label class="field"><span>Password *</span><span class="password-field"><input name="password" type="password" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span></label>
+        <button class="button button-dark auth-submit" type="submit">Create account</button>
+        <p id="register-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      </form>
+      <form id="customer-login-form" class="auth-form" hidden>
+        <label class="field"><span>Mobile Number *</span><input name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits" placeholder="9876543210" required></label>
+        <label class="field"><span>Password *</span><span class="password-field"><input name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span></label>
+        <button class="button button-dark auth-submit" type="submit">Sign in</button>
+        <p id="customer-login-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      </form>
     </section>
-    <section class="form-section" aria-labelledby="form-title">
-      <div class="form-heading"><span class="step-number">01</span><div><h2 id="form-title">Tell us what you need</h2><p>We usually reply within one business day.</p></div></div>
+
+    <section id="customer-form-view" class="form-section contact-card" aria-labelledby="form-title" hidden>
+      <div class="form-card-heading"><div><p class="eyebrow">New enquiry</p><h1 id="form-title">Contact Us</h1></div><button id="customer-logout-button" class="header-action" type="button"><span class="header-action-icon" aria-hidden="true">&#9211;</span><span>Logout</span></button></div>
       <form id="enquiry-form" class="enquiry-form">
-        <label class="field"><span>Your name</span><input name="name" autocomplete="name" minlength="2" maxlength="100" placeholder="e.g. Alex Morgan" required></label>
-        <label class="field"><span>Phone number</span><input name="phone" type="tel" autocomplete="tel" minlength="7" maxlength="30" pattern="[0-9+(). -]{7,30}" placeholder="e.g. +1 555 010 2040" required><small>Include your country code if you’re outside the local area.</small></label>
-        <label class="field"><span>Phone you’re interested in</span><select name="product" required><option value="" selected disabled>Select a phone</option><option>Apple iPhone</option><option>Samsung Galaxy S series</option><option>Samsung Galaxy A series</option><option>Google Pixel</option><option>Other mobile phone</option></select></label>
-        <label class="field field-wide"><span>How can we help?</span><textarea name="message" rows="4" maxlength="1000" placeholder="Tell us what matters most: camera, battery life, budget, or anything else." required></textarea><small>Up to 1,000 characters.</small></label>
-        <div class="form-footer field-wide"><p>We’ll only use your details to respond to this enquiry.</p><button class="button button-dark" type="submit">Send enquiry <span aria-hidden="true">&#8594;</span></button></div>
+        <div class="name-grid">
+          <label class="field"><span>First Name *</span><input id="first-name" name="firstName" autocomplete="given-name" minlength="2" maxlength="50" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]*" title="Enter a valid first name" placeholder="First name" required></label>
+          <label class="field"><span>Last Name *</span><input id="last-name" name="lastName" autocomplete="family-name" minlength="1" maxlength="50" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]*" title="Enter a valid last name" placeholder="Last name" required></label>
+        </div>
+        <label class="field"><span>Mobile Number *</span><input name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits without spaces or country code" placeholder="9876543210" required></label>
+        <label class="field"><span>Phone Interested In *</span><select name="product" id="customer-product" required><option value="" selected disabled>Loading phones...</option></select></label>
+        <label class="field field-wide"><span>Message *</span><textarea name="message" id="message" rows="4" maxlength="1000" placeholder="How can we help?" required></textarea><small class="message-counter"><span id="message-count">0</span> / 1,000</small></label>
+        <input type="hidden" name="name" id="full-name">
+        <label class="consent-row"><input type="checkbox" name="consent" required><span>I consent to being contacted by the team *</span></label>
+        <button class="button button-dark submit-wide" type="submit">Submit</button>
         <p id="form-feedback" class="form-feedback field-wide" role="status" aria-live="polite"></p>
       </form>
     </section>
   </main>
-  <footer class="site-footer"><span>Pocket Shop <span id="year"></span></span><span>Good phones. Good people.</span></footer>
+  <footer class="site-footer"><span>TTD Mobile Shop <span id="year"></span></span><span>Good phones. Good people.</span></footer>
 </body>
 </html>
