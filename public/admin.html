@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f5ef">
+  <title>Enquiry desk | Pocket Shop</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body class="admin-page">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Pocket Shop home"><span class="brand-mark">P</span><span>Pocket Shop</span></a>
+    <a class="admin-link" href="/">Customer enquiry <span aria-hidden="true">&#8599;</span></a>
+  </header>
+  <main class="admin-main">
+    <section id="login-view" class="login-view" hidden>
+      <div class="admin-title"><p class="eyebrow">Pocket Shop / Staff</p><h1>Your enquiry desk.</h1><p>Sign in to manage customer enquiries.</p></div>
+      <form id="login-form" class="login-form">
+        <label class="field"><span>Username</span><input name="username" autocomplete="username" required></label>
+        <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="button button-dark" type="submit">Sign in <span aria-hidden="true">&#8594;</span></button>
+        <p id="login-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section id="dashboard-view" class="dashboard-view" hidden>
+      <div class="dashboard-heading">
+        <div><p class="eyebrow">Pocket Shop / Staff</p><h1>Enquiries</h1><p id="result-summary" class="result-summary">Loading enquiries...</p></div>
+        <button id="logout-button" class="button button-outline" type="button">Sign out</button>
+      </div>
+      <div class="toolbar">
+        <label class="search-field"><span class="search-icon" aria-hidden="true">&#9906;</span><input id="search-input" type="search" placeholder="Search name or phone" autocomplete="off"><span class="sr-only">Search enquiries by name or phone</span></label>
+      </div>
+      <p id="dashboard-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      <div class="table-wrap"><table class="enquiry-table"><thead><tr><th>Customer</th><th>Phone</th><th>Interested in</th><th>Message</th><th>Status</th><th>Received</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="enquiry-rows"></tbody></table><div id="empty-state" class="empty-state" hidden>No enquiries found. Try another search.</div></div>
+      <div class="pagination"><span id="page-label"></span><div class="page-actions"><button id="previous-page" class="button button-outline" type="button">&#8592; Previous</button><button id="next-page" class="button button-outline" type="button">Next &#8594;</button></div></div>
+    </section>
+  </main>
+  <dialog id="edit-dialog" class="edit-dialog">
+    <form id="edit-form" class="edit-form">
+      <div class="dialog-heading"><div><p class="eyebrow">Edit record</p><h2>Update enquiry</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Close">&#10005;</button></div>
+      <input type="hidden" name="id">
+      <label class="field"><span>Name</span><input name="name" minlength="2" maxlength="100" required></label>
+      <label class="field"><span>Phone</span><input name="phone" type="tel" minlength="7" maxlength="30" pattern="[0-9+(). -]{7,30}" required></label>
+      <label class="field"><span>Product interest</span><select name="product" required><option>Apple iPhone</option><option>Samsung Galaxy S series</option><option>Samsung Galaxy A series</option><option>Google Pixel</option><option>Other mobile phone</option></select></label>
+      <label class="field"><span>Message</span><textarea name="message" rows="4" maxlength="1000" required></textarea></label>
+      <label class="field"><span>Status</span><select name="status"><option>New</option><option>Contacted</option><option>Closed</option></select></label>
+      <div class="dialog-actions"><button class="button button-outline" id="cancel-edit" type="button">Cancel</button><button class="button button-dark" type="submit">Save changes</button></div>
+      <p id="edit-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+</body>
+</html>

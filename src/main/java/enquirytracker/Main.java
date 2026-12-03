@@ -1,0 +1,333 @@
+package enquirytracker;
+
+import com.sun.net.httpserver.HttpExchange;
+import com.sun.net.httpserver.HttpHandler;
+import com.sun.net.httpserver.HttpServer;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
+
+public class Main {
+    private static final int PAGE_SIZE = 10;
+    private static final int MAX_BODY_BYTES = 16_384;
+    private static final long SESSION_LIFETIME_MS = 8 * 60 * 60 * 1000L;
+    private static final SecureRandom RANDOM = new SecureRandom();
+        private static final Set<String> PRODUCTS = Set.of("Apple iPhone", "Samsung Galaxy S series",
+            "Samsung Galaxy A series", "Google Pixel", "Other mobile phone");
+
+    private final Database database;
+    private final Map<String, Long> sessions = new ConcurrentHashMap<>();
+
+    private Main(Database database) {
+        this.database = database;
+    }
+
+    public static void main(String[] args) throws Exception {
+        Properties config = new Properties();
+        Path configPath = Path.of("config.properties");
+        if (!Files.exists(configPath)) {
+            System.err.println("Missing config.properties. Copy config.properties.example and set your local values.");
+            return;
+        }
+        try (var input = Files.newInputStream(configPath)) {
+            config.load(input);
+        }
+
+        String adminUsername = required(config, "admin.username");
+        String configuredAdminPassword = required(config, "admin.password");
+        if (configuredAdminPassword.equals("choose-a-private-password")) {
+            throw new IllegalArgumentException("Change admin.password in config.properties before starting.");
+        }
+        char[] adminPassword = configuredAdminPassword.toCharArray();
+        if (adminPassword.length < 12) {
+            throw new IllegalArgumentException("admin.password must be at least 12 characters.");
+        }
+
+        Database database = new Database(required(config, "db.url"),
+                required(config, "db.username"), config.getProperty("db.password", ""));
+        database.initialize();
+        try {
+            database.createAdminIfMissing(adminUsername, PasswordUtil.hash(adminPassword));
+        } finally {
+            java.util.Arrays.fill(adminPassword, '\0');
+        }
+
+        int port = Integer.parseInt(config.getProperty("server.port", "8080"));
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
+        Main app = new Main(database);
+        server.createContext("/api/", app.new ApiHandler());
+        server.createContext("/", new StaticHandler(Path.of("public").toAbsolutePath().normalize()));
+        server.setExecutor(Executors.newFixedThreadPool(8));
+        server.start();
+        System.out.println("Enquiry Tracker running at http://localhost:" + port);
+    }
+
+    private static String required(Properties config, String key) {
+        String value = config.getProperty(key);
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException("Missing setting: " + key);
+        }
+        return value.trim();
+    }
+
+    private class ApiHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            try {
+                route(exchange);
+            } catch (IllegalArgumentException e) {
+                sendJson(exchange, 400, "{\"error\":" + Json.quote(e.getMessage()) + "}");
+            } catch (Exception e) {
+                e.printStackTrace(System.err);
+                sendJson(exchange, 500, "{\"error\":\"A server error occurred. Check the application log.\"}");
+            }
+        }
+
+        private void route(HttpExchange exchange) throws Exception {
+            String path = exchange.getRequestURI().getPath();
+            String method = exchange.getRequestMethod();
+
+            if (path.equals("/api/enquiries") && method.equals("POST")) {
+                Map<String, String> form = readForm(exchange);
+                validateEnquiry(form, false);
+                database.createEnquiry(form.get("name").trim(), form.get("phone").trim(),
+                        form.get("product").trim(), form.get("message").trim());
+                sendJson(exchange, 201, "{\"message\":\"Your enquiry was sent.\"}");
+                return;
+            }
+            if (path.equals("/api/login") && method.equals("POST")) {
+                login(exchange);
+                return;
+            }
+            if (path.equals("/api/logout") && method.equals("POST")) {
+                String token = sessionToken(exchange);
+                if (token != null) sessions.remove(token);
+                exchange.getResponseHeaders().add("Set-Cookie", "tracker_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0");
+                sendJson(exchange, 200, "{\"message\":\"Signed out.\"}");
+                return;
+            }
+            if (path.equals("/api/admin/session") && method.equals("GET")) {
+                boolean authenticated = currentSession(exchange);
+                sendJson(exchange, 200, "{\"authenticated\":" + authenticated + "}");
+                return;
+            }
+            if (path.equals("/api/admin/enquiries") && method.equals("GET")) {
+                if (!requireAdmin(exchange)) return;
+                listEnquiries(exchange);
+                return;
+            }
+            if (path.startsWith("/api/admin/enquiries/")) {
+                if (!requireAdmin(exchange)) return;
+                changeEnquiry(exchange, path, method);
+                return;
+            }
+            sendJson(exchange, 404, "{\"error\":\"Not found.\"}");
+        }
+
+        private void login(HttpExchange exchange) throws Exception {
+            Map<String, String> form = readForm(exchange);
+            String username = form.getOrDefault("username", "").trim();
+            char[] password = form.getOrDefault("password", "").toCharArray();
+            boolean authenticated;
+            try {
+                authenticated = database.authenticate(username, password);
+            } finally {
+                java.util.Arrays.fill(password, '\0');
+            }
+            if (!authenticated) {
+                sendJson(exchange, 401, "{\"error\":\"Username or password is incorrect.\"}");
+                return;
+            }
+            byte[] tokenBytes = new byte[32];
+            RANDOM.nextBytes(tokenBytes);
+            String token = Base64.getUrlEncoder().withoutPadding().encodeToString(tokenBytes);
+            sessions.put(token, System.currentTimeMillis() + SESSION_LIFETIME_MS);
+            exchange.getResponseHeaders().add("Set-Cookie", "tracker_session=" + token
+                    + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=28800");
+            sendJson(exchange, 200, "{\"message\":\"Signed in.\"}");
+        }
+
+        private void listEnquiries(HttpExchange exchange) throws Exception {
+            Map<String, String> query = parseParameters(exchange.getRequestURI().getRawQuery());
+            String search = query.getOrDefault("q", "").trim();
+            int page = parsePositiveInt(query.getOrDefault("page", "1"), "page");
+            int total = database.countEnquiries(search);
+            var enquiries = database.findEnquiries(search, PAGE_SIZE, (page - 1) * PAGE_SIZE);
+            sendJson(exchange, 200, "{\"items\":" + Json.enquiries(enquiries)
+                    + ",\"page\":" + page + ",\"pageSize\":" + PAGE_SIZE
+                    + ",\"total\":" + total + "}");
+        }
+
+        private void changeEnquiry(HttpExchange exchange, String path, String method) throws Exception {
+            String suffix = path.substring("/api/admin/enquiries/".length());
+            boolean statusOnly = suffix.endsWith("/status");
+            if (statusOnly) suffix = suffix.substring(0, suffix.length() - "/status".length());
+            int id = parsePositiveInt(suffix, "enquiry id");
+
+            if (method.equals("DELETE") && !statusOnly) {
+                if (!database.deleteEnquiry(id)) {
+                    sendJson(exchange, 404, "{\"error\":\"Enquiry not found.\"}");
+                } else {
+                    sendJson(exchange, 200, "{\"message\":\"Enquiry deleted.\"}");
+                }
+                return;
+            }
+            if (method.equals("PUT")) {
+                Map<String, String> form = readForm(exchange);
+                if (statusOnly) {
+                    String status = form.getOrDefault("status", "");
+                    validateStatus(status);
+                    if (!database.updateStatus(id, status)) {
+                        sendJson(exchange, 404, "{\"error\":\"Enquiry not found.\"}");
+                    } else {
+                        sendJson(exchange, 200, "{\"message\":\"Status updated.\"}");
+                    }
+                    return;
+                }
+                validateEnquiry(form, true);
+                if (!database.updateEnquiry(id, form.get("name").trim(), form.get("phone").trim(),
+                        form.get("product").trim(), form.get("message").trim(), form.get("status"))) {
+                    sendJson(exchange, 404, "{\"error\":\"Enquiry not found.\"}");
+                } else {
+                    sendJson(exchange, 200, "{\"message\":\"Enquiry updated.\"}");
+                }
+                return;
+            }
+            sendJson(exchange, 405, "{\"error\":\"Method not allowed.\"}");
+        }
+
+        private boolean requireAdmin(HttpExchange exchange) throws IOException {
+            if (currentSession(exchange)) return true;
+            sendJson(exchange, 401, "{\"error\":\"Please sign in as an admin.\"}");
+            return false;
+        }
+
+        private boolean currentSession(HttpExchange exchange) {
+            String token = sessionToken(exchange);
+            if (token == null) return false;
+            Long expiresAt = sessions.get(token);
+            if (expiresAt == null) return false;
+            if (expiresAt < System.currentTimeMillis()) {
+                sessions.remove(token);
+                return false;
+            }
+            return true;
+        }
+
+        private String sessionToken(HttpExchange exchange) {
+            String cookie = exchange.getRequestHeaders().getFirst("Cookie");
+            if (cookie == null) return null;
+            for (String part : cookie.split(";")) {
+                String trimmed = part.trim();
+                if (trimmed.startsWith("tracker_session=")) {
+                    return trimmed.substring("tracker_session=".length());
+                }
+            }
+            return null;
+        }
+    }
+
+    private static void validateEnquiry(Map<String, String> form, boolean includeStatus) {
+        String name = form.getOrDefault("name", "").trim();
+        String phone = form.getOrDefault("phone", "").trim();
+        String product = form.getOrDefault("product", "").trim();
+        String message = form.getOrDefault("message", "").trim();
+        if (name.length() < 2 || name.length() > 100) throw new IllegalArgumentException("Name must be 2 to 100 characters.");
+        if (!phone.matches("[0-9+().\\s-]{7,30}")) throw new IllegalArgumentException("Enter a valid phone number (7 to 30 characters).");
+        if (!PRODUCTS.contains(product)) throw new IllegalArgumentException("Choose a product from the list.");
+        if (message.isEmpty() || message.length() > 1000) throw new IllegalArgumentException("Message must be 1 to 1000 characters.");
+        if (includeStatus) validateStatus(form.getOrDefault("status", ""));
+    }
+
+    private static void validateStatus(String status) {
+        if (!status.equals("New") && !status.equals("Contacted") && !status.equals("Closed")) {
+            throw new IllegalArgumentException("Choose New, Contacted, or Closed for status.");
+        }
+    }
+
+    private static int parsePositiveInt(String value, String label) {
+        try {
+            int parsed = Integer.parseInt(value);
+            if (parsed < 1 || parsed > 1_000_000) throw new NumberFormatException();
+            return parsed;
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Invalid " + label + ".");
+        }
+    }
+
+    private static Map<String, String> readForm(HttpExchange exchange) throws IOException {
+        byte[] body = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
+        if (body.length > MAX_BODY_BYTES) throw new IllegalArgumentException("Request is too large.");
+        return parseParameters(new String(body, StandardCharsets.UTF_8));
+    }
+
+    private static Map<String, String> parseParameters(String encoded) {
+        Map<String, String> values = new HashMap<>();
+        if (encoded == null || encoded.isEmpty()) return values;
+        for (String pair : encoded.split("&")) {
+            String[] parts = pair.split("=", 2);
+            String key = URLDecoder.decode(parts[0], StandardCharsets.UTF_8);
+            String value = parts.length > 1 ? URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : "";
+            values.put(key, value);
+        }
+        return values;
+    }
+
+    private static void sendJson(HttpExchange exchange, int status, String json) throws IOException {
+        send(exchange, status, "application/json; charset=utf-8", json);
+    }
+
+    private static void send(HttpExchange exchange, int status, String contentType, String body) throws IOException {
+        byte[] bytes = body.getBytes(StandardCharsets.UTF_8);
+        exchange.getResponseHeaders().set("Content-Type", contentType);
+        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        exchange.getResponseHeaders().set("Cache-Control", "no-store");
+        exchange.sendResponseHeaders(status, bytes.length);
+        try (var output = exchange.getResponseBody()) {
+            output.write(bytes);
+        }
+    }
+
+    private static class StaticHandler implements HttpHandler {
+        private final Path publicDirectory;
+
+        private StaticHandler(Path publicDirectory) {
+            this.publicDirectory = publicDirectory;
+        }
+
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            String requestPath = exchange.getRequestURI().getPath();
+            if (requestPath.equals("/")) requestPath = "/index.html";
+            Path file = publicDirectory.resolve(requestPath.substring(1)).normalize();
+            if (!file.startsWith(publicDirectory) || !Files.isRegularFile(file)) {
+                send(exchange, 404, "text/plain; charset=utf-8", "Not found");
+                return;
+            }
+            String contentType = Files.probeContentType(file);
+            if (contentType == null) contentType = "application/octet-stream";
+            if (contentType.startsWith("text/") || contentType.equals("application/javascript")) {
+                contentType += "; charset=utf-8";
+            }
+            byte[] bytes = Files.readAllBytes(file);
+            exchange.getResponseHeaders().set("Content-Type", contentType);
+            exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+            exchange.sendResponseHeaders(200, bytes.length);
+            try (var output = exchange.getResponseBody()) {
+                output.write(bytes);
+            }
+        }
+    }
+}
