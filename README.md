@@ -33,4 +33,4 @@ The app binds to `127.0.0.1` for local use. Admin sessions are kept in memory an
 
 ## Database connection
 
-The default URL is `jdbc:mariadb://localhost:3306/enquiry_tracker`. Update `db.url`, `db.username`, and `db.password` in `config.properties` if your XAMPP port or database credentials differ.
+The default URL is `jdbc:mariadb://localhost:3306/enquiry_tracker?sslMode=disable` for local XAMPP MariaDB. Update `db.url`, `db.username`, and `db.password` in `config.properties` if your XAMPP port or database credentials differ.
