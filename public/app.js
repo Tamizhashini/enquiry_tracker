@@ -12,6 +12,7 @@ const formFeedback = document.querySelector("#form-feedback");
 const firstNameInput = document.querySelector("#first-name");
 const lastNameInput = document.querySelector("#last-name");
 const fullNameInput = document.querySelector("#full-name");
+let customerLogoutRequest = null;
 let initialRootRoute = window.location.pathname === "/";
 if (initialRootRoute) window.history.replaceState(null, "", "/register");
 
@@ -319,6 +320,7 @@ registerForm.addEventListener("submit", async (event) => {
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (customerLogoutRequest) await customerLogoutRequest;
   if (!validateAuthForm(loginForm)) return;
   loginFeedback.textContent = "Signing in...";
   loginFeedback.className = "form-feedback";
@@ -338,12 +340,24 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
-logoutButton.addEventListener("click", async () => {
-  try {
-    await customerRequest("/api/customer/logout", { method: "POST" });
-  } finally {
-    navigateCustomerRoute("/login", true);
-  }
+logoutButton.addEventListener("click", () => {
+  logoutButton.disabled = true;
+  loginFeedback.textContent = "Signing out...";
+  loginFeedback.className = "form-feedback";
+  navigateCustomerRoute("/login", true);
+  customerLogoutRequest = customerRequest("/api/customer/logout", { method: "POST" })
+    .then(() => {
+      loginFeedback.textContent = "Signed out.";
+      loginFeedback.className = "form-feedback success-message";
+    })
+    .catch((error) => {
+      loginFeedback.textContent = `Could not complete sign out: ${error.message}`;
+      loginFeedback.className = "form-feedback error-message";
+    })
+    .finally(() => {
+      logoutButton.disabled = false;
+      customerLogoutRequest = null;
+    });
 });
 
 async function checkCustomerSession() {
