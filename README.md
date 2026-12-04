@@ -31,6 +31,6 @@ The app creates the enquiry and admin tables the first time it connects. Open `h
 
 The app binds to `127.0.0.1` for local use. Admin sessions are kept in memory and will end when the app stops. The initial admin account is created only if that username is not already in the database; changing the password in the config later does not change an existing account.
 
-## Database 
+
 
 The default URL is `jdbc:mariadb://localhost:3306/enquiry_tracker?sslMode=disable` for local XAMPP MariaDB. Update `db.url`, `db.username`, and `db.password` in `config.properties` if your XAMPP port or database credentials differ.
