@@ -13,6 +13,8 @@ const firstNameInput = document.querySelector("#first-name");
 const lastNameInput = document.querySelector("#last-name");
 const fullNameInput = document.querySelector("#full-name");
 const phoneInput = enquiryForm.elements.namedItem("phone");
+const authDraftKey = "enquiry-tracker-auth-draft";
+let authDraftWarningShown = false;
 
 document.querySelector("#year").textContent = new Date().getFullYear();
 
@@ -117,8 +119,67 @@ function setupAuthFormValidation(form, feedback) {
   }
 }
 
+function showAuthDraftStorageWarning() {
+  if (authDraftWarningShown) return;
+  authDraftWarningShown = true;
+  const feedback = loginForm.hidden ? registerFeedback : loginFeedback;
+  feedback.textContent = "Form details could not be saved for refresh.";
+  feedback.className = "form-feedback error-message";
+}
+
+function saveAuthDraft() {
+  const draft = {
+    mode: loginForm.hidden ? "register" : "login",
+    registerName: registerForm.elements.namedItem("name").value,
+    registerPhone: registerForm.elements.namedItem("phone").value,
+    loginPhone: loginForm.elements.namedItem("phone").value
+  };
+  try {
+    sessionStorage.setItem(authDraftKey, JSON.stringify(draft));
+  } catch {
+    showAuthDraftStorageWarning();
+  }
+}
+
+function restoreAuthDraft() {
+  let draft;
+  try {
+    const saved = sessionStorage.getItem(authDraftKey);
+    if (!saved) return;
+    draft = JSON.parse(saved);
+  } catch {
+    showAuthDraftStorageWarning();
+    return;
+  }
+
+  if (!draft || !["register", "login"].includes(draft.mode)) {
+    showAuthDraftStorageWarning();
+    return;
+  }
+  if (typeof draft.registerName === "string") {
+    registerForm.elements.namedItem("name").value = draft.registerName;
+  }
+  if (typeof draft.registerPhone === "string") {
+    registerForm.elements.namedItem("phone").value = draft.registerPhone;
+  }
+  if (typeof draft.loginPhone === "string") {
+    loginForm.elements.namedItem("phone").value = draft.loginPhone;
+  }
+  if (draft.mode === "login") loginTab.click();
+}
+
+function clearAuthDraft() {
+  try {
+    sessionStorage.removeItem(authDraftKey);
+  } catch {
+    showAuthDraftStorageWarning();
+  }
+}
+
 setupAuthFormValidation(registerForm, registerFeedback);
 setupAuthFormValidation(loginForm, loginFeedback);
+registerForm.addEventListener("input", saveAuthDraft);
+loginForm.addEventListener("input", saveAuthDraft);
 
 document.querySelector("#header-login-link").addEventListener("click", (event) => {
   event.preventDefault();
@@ -135,6 +196,7 @@ registerTab.addEventListener("click", () => {
   loginTab.classList.remove("active");
   registerForm.hidden = false;
   loginForm.hidden = true;
+  saveAuthDraft();
 });
 
 loginTab.addEventListener("click", () => {
@@ -142,6 +204,7 @@ loginTab.addEventListener("click", () => {
   registerTab.classList.remove("active");
   loginForm.hidden = false;
   registerForm.hidden = true;
+  saveAuthDraft();
 });
 
 for (const toggle of document.querySelectorAll("[data-toggle-password]")) {
@@ -166,6 +229,7 @@ registerForm.addEventListener("submit", async (event) => {
     });
     registerForm.reset();
     clearAuthFormValidation(registerForm);
+    clearAuthDraft();
     setCustomerView(true);
   } catch (error) {
     registerFeedback.textContent = error.message;
@@ -186,6 +250,7 @@ loginForm.addEventListener("submit", async (event) => {
     });
     loginForm.reset();
     clearAuthFormValidation(loginForm);
+    clearAuthDraft();
     setCustomerView(true);
   } catch (error) {
     loginFeedback.textContent = error.message;
@@ -204,6 +269,7 @@ logoutButton.addEventListener("click", async () => {
 async function checkCustomerSession() {
   try {
     const session = await customerRequest("/api/customer/session");
+    if (session.authenticated) clearAuthDraft();
     setCustomerView(session.authenticated);
   } catch {
     setCustomerView(false);
@@ -260,5 +326,6 @@ enquiryForm.addEventListener("submit", async (event) => {
   }
 });
 
+restoreAuthDraft();
 loadCustomerProducts();
 checkCustomerSession();
