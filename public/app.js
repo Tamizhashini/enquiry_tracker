@@ -46,7 +46,26 @@ async function loadCustomerProducts() {
 function setCustomerView(signedIn) {
   authView.hidden = signedIn;
   formView.hidden = !signedIn;
+  document.querySelector("#header-login-link").hidden = signedIn;
+  document.querySelector("#header-signup-link").hidden = signedIn;
 }
+
+function showAuthTab(mode) {
+  setCustomerView(false);
+  if (mode === "register") registerTab.click();
+  else loginTab.click();
+  authView.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+document.querySelector("#header-login-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  showAuthTab("login");
+});
+
+document.querySelector("#header-signup-link").addEventListener("click", (event) => {
+  event.preventDefault();
+  showAuthTab("register");
+});
 
 registerTab.addEventListener("click", () => {
   registerTab.classList.add("active");

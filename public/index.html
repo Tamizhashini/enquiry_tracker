@@ -11,8 +11,16 @@
 </head>
 <body class="customer-page">
   <header class="topbar">
-    <a class="brand" href="/" aria-label="TTD Mobile Shop home"><span class="brand-mark">T</span><span class="brand-copy"><strong>TTD Mobile Shop</strong><small>Customer enquiries</small></span></a>
-    <nav class="header-actions" aria-label="Account navigation"><a id="customer-account-button" class="header-action" href="#customer-auth-view">Customer account</a><a class="header-action" href="/admin.html">Staff login</a></nav>
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="TTD Mobile Shop home">
+        <span class="brand-mark">TTD</span>
+        <span class="brand-copy"><strong>TTD Mobile Shop</strong><small>Mobile sales &amp; enquiries</small></span>
+      </a>
+      <nav class="header-actions reference-nav" aria-label="Account navigation">
+        <a id="header-login-link" class="header-nav-link" href="#customer-auth-view" data-auth-mode="login">Log in</a>
+        <a id="header-signup-link" class="header-nav-link" href="#customer-auth-view" data-auth-mode="register">Sign up</a>
+      </nav>
+    </div>
   </header>
   <main class="contact-page">
     <section id="customer-auth-view" class="auth-card" aria-labelledby="customer-auth-title">

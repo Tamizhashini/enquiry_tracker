@@ -10,8 +10,17 @@
 </head>
 <body class="admin-page">
   <header class="topbar">
-    <a class="brand" href="/" aria-label="TTD Mobile Shop home"><span class="brand-mark">T</span><span class="brand-copy"><strong>TTD Mobile Shop</strong><small>Enquiry administration</small></span></a>
-    <nav class="header-actions" aria-label="Page navigation"><a class="header-action" href="/">Customer page</a><button id="notification-button" class="header-action notification-button" type="button" hidden><span>New enquiries:</span><strong id="notification-count">0</strong></button><button id="header-logout-button" class="header-action header-signout" type="button" hidden>Logout</button></nav>
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="TTD Mobile Shop home">
+        <span class="brand-mark">TTD</span>
+        <span class="brand-copy"><strong>TTD Mobile Shop</strong><small>Enquiry administration</small></span>
+      </a>
+      <nav class="header-actions" aria-label="Administration navigation">
+        <button id="notification-button" class="header-nav-button notification-button" type="button" hidden><span>New enquiries</span><strong id="notification-count">0</strong></button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <button id="header-logout-button" class="header-nav-button header-signout" type="button" hidden>Logout</button>
+      </nav>
+    </div>
   </header>
   <main class="admin-main">
     <section id="login-view" class="login-view auth-card" hidden>
