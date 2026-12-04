@@ -170,12 +170,13 @@ public class Main {
 
         private void registerCustomer(HttpExchange exchange) throws Exception {
             Map<String, String> form = readForm(exchange);
-            String name = form.getOrDefault("name", "").trim();
+            String name = form.getOrDefault("name", "");
             String phone = form.getOrDefault("phone", "").trim();
             char[] password = form.getOrDefault("password", "").toCharArray();
             try {
-                if (!name.matches("[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]{1,99}")) {
-                    throw new IllegalArgumentException("Enter a valid name.");
+                if (name.length() < 2 || name.length() > 100
+                        || !name.matches("[A-Za-z]+(?: [A-Za-z]+)*")) {
+                    throw new IllegalArgumentException("Use English letters only, with single spaces between name parts. No leading or trailing spaces.");
                 }
                 if (!phone.matches("[6-9][0-9]{9}")) {
                     throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
@@ -372,12 +373,12 @@ public class Main {
     }
 
     private void validateEnquiry(Map<String, String> form, boolean includeStatus) throws java.sql.SQLException {
-        String name = form.getOrDefault("name", "").trim();
+        String name = form.getOrDefault("name", "");
         String phone = form.getOrDefault("phone", "").trim();
         String product = form.getOrDefault("product", "").trim();
         String message = form.getOrDefault("message", "").trim();
-        if (name.length() < 2 || name.length() > 100 || !name.matches("[\\p{L}\\p{M}][\\p{L}\\p{M} .'-]{1,99}")) {
-            throw new IllegalArgumentException("Enter a valid name using 2 to 100 letters and name punctuation.");
+        if (name.length() < 2 || name.length() > 100 || !name.matches("[A-Za-z]+(?: [A-Za-z]+)*")) {
+            throw new IllegalArgumentException("Use English letters only, with single spaces between name parts. No leading or trailing spaces.");
         }
         if (!phone.matches("[6-9][0-9]{9}")) {
             throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");

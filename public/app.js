@@ -71,7 +71,9 @@ function getAuthFieldError(input) {
   }
   if (input.name === "name") {
     if (value.length < 2) return "Enter at least 2 characters.";
-    if (input.validity.patternMismatch) return "Enter a valid name using letters and common punctuation.";
+    if (input.validity.patternMismatch) {
+      return "Use English letters only, with single spaces between name parts. No leading or trailing spaces.";
+    }
   }
   if (input.type === "password" && input.minLength > 0 && value.length < input.minLength) {
     return `Use at least ${input.minLength} characters.`;
@@ -280,23 +282,26 @@ async function checkCustomerSession() {
 }
 
 firstNameInput.addEventListener("input", () => firstNameInput.setCustomValidity(""));
-lastNameInput.addEventListener("input", () => lastNameInput.setCustomValidity(""));
+lastNameInput.addEventListener("input", () => {
+  firstNameInput.setCustomValidity("");
+  lastNameInput.setCustomValidity("");
+});
 phoneInput.addEventListener("input", () => phoneInput.setCustomValidity(""));
 
 enquiryForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const firstName = firstNameInput.value.trim();
-  const lastName = lastNameInput.value.trim();
-  const name = `${firstName} ${lastName}`.trim();
+  const firstName = firstNameInput.value;
+  const lastName = lastNameInput.value;
+  const name = `${firstName} ${lastName}`;
   const phone = phoneInput.value.trim();
   fullNameInput.value = name;
   firstNameInput.setCustomValidity("");
   lastNameInput.setCustomValidity("");
   phoneInput.setCustomValidity("");
 
-  if (!/^(?=.{2,100}$)[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name)) {
-    firstNameInput.setCustomValidity("Enter a valid name using letters and name punctuation.");
+  if (!/^(?=.{2,100}$)[A-Za-z]+(?: [A-Za-z]+)*$/.test(name)) {
+    firstNameInput.setCustomValidity("Use English letters only, with single spaces between name parts. No leading or trailing spaces.");
   }
   if (!/^[6-9][0-9]{9}$/.test(phone)) {
     phoneInput.setCustomValidity("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");

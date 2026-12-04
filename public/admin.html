@@ -61,7 +61,7 @@
     <form id="edit-form" class="edit-form">
       <div class="dialog-heading"><div><p class="eyebrow">Edit record</p><h2>Update enquiry</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Close">&#10005;</button></div>
       <input type="hidden" name="id">
-      <label class="field"><span>Name</span><input name="name" minlength="2" maxlength="100" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]{1,99}" title="Enter a valid name using letters, spaces, apostrophes, hyphens, or dots" required></label>
+      <label class="field"><span>Name</span><input name="name" minlength="2" maxlength="100" pattern="[A-Za-z]+( [A-Za-z]+)*" title="Use English letters only, with single spaces between name parts. No leading or trailing spaces." required></label>
       <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." required></label>
       <label class="field"><span>Product interest</span><select name="product" required><option value="" selected disabled>Loading phones...</option></select></label>
       <label class="field"><span>Message</span><textarea name="message" rows="4" maxlength="1000" required></textarea></label>
