@@ -32,16 +32,16 @@
         <button id="register-tab" class="auth-tab active" type="button" role="tab" aria-controls="customer-register-form">Register</button>
         <button id="login-tab" class="auth-tab" type="button" role="tab" aria-controls="customer-login-form">Sign in</button>
       </div>
-      <form id="customer-register-form" class="auth-form">
-        <label class="field"><span>Full Name *</span><input name="name" autocomplete="name" minlength="2" maxlength="100" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]*" title="Enter a valid name" placeholder="Enter your full name" required></label>
-        <label class="field"><span>Mobile Number *</span><input name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits" placeholder="9876543210" required></label>
-        <label class="field"><span>Password *</span><span class="password-field"><input name="password" type="password" autocomplete="new-password" minlength="8" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span></label>
+      <form id="customer-register-form" class="auth-form" novalidate>
+        <label class="field"><span>Full Name *</span><input id="register-name" name="name" autocomplete="name" minlength="2" maxlength="100" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'\-]*" title="Enter a valid name" placeholder="Enter your full name" aria-describedby="register-name-error" required><small id="register-name-error" class="field-error" aria-live="polite"></small></label>
+        <label class="field"><span>Mobile Number *</span><input id="register-phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits" placeholder="9876543210" aria-describedby="register-phone-error" required><small id="register-phone-error" class="field-error" aria-live="polite"></small></label>
+        <label class="field"><span>Password *</span><span class="password-field"><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" aria-describedby="register-password-error" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span><small id="register-password-error" class="field-error" aria-live="polite"></small></label>
         <button class="button button-dark auth-submit" type="submit">Create account</button>
         <p id="register-feedback" class="form-feedback" role="status" aria-live="polite"></p>
       </form>
-      <form id="customer-login-form" class="auth-form" hidden>
-        <label class="field"><span>Mobile Number *</span><input name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits" placeholder="9876543210" required></label>
-        <label class="field"><span>Password *</span><span class="password-field"><input name="password" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span></label>
+      <form id="customer-login-form" class="auth-form" novalidate hidden>
+        <label class="field"><span>Mobile Number *</span><input id="login-phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits" placeholder="9876543210" aria-describedby="login-phone-error" required><small id="login-phone-error" class="field-error" aria-live="polite"></small></label>
+        <label class="field"><span>Password *</span><span class="password-field"><input id="login-password" name="password" type="password" autocomplete="current-password" aria-describedby="login-password-error" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span><small id="login-password-error" class="field-error" aria-live="polite"></small></label>
         <button class="button button-dark auth-submit" type="submit">Sign in</button>
         <p id="customer-login-feedback" class="form-feedback" role="status" aria-live="polite"></p>
       </form>
@@ -51,8 +51,8 @@
       <div class="form-card-heading"><div><p class="eyebrow">New enquiry</p><h1 id="form-title">Contact Us</h1></div><button id="customer-logout-button" class="header-action" type="button"><span class="header-action-icon" aria-hidden="true">&#9211;</span><span>Logout</span></button></div>
       <form id="enquiry-form" class="enquiry-form">
         <div class="name-grid">
-          <label class="field"><span>First Name *</span><input id="first-name" name="firstName" autocomplete="given-name" minlength="2" maxlength="50" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]*" title="Enter a valid first name" placeholder="First name" required></label>
-          <label class="field"><span>Last Name *</span><input id="last-name" name="lastName" autocomplete="family-name" minlength="1" maxlength="50" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]*" title="Enter a valid last name" placeholder="Last name" required></label>
+          <label class="field"><span>First Name *</span><input id="first-name" name="firstName" autocomplete="given-name" minlength="2" maxlength="50" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'\-]*" title="Enter a valid first name" placeholder="First name" required></label>
+          <label class="field"><span>Last Name *</span><input id="last-name" name="lastName" autocomplete="family-name" minlength="1" maxlength="50" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'\-]*" title="Enter a valid last name" placeholder="Last name" required></label>
         </div>
         <label class="field"><span>Mobile Number *</span><input name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits without spaces or country code" placeholder="9876543210" required></label>
         <label class="field"><span>Phone Interested In *</span><select name="product" id="customer-product" required><option value="" selected disabled>Loading phones...</option></select></label>

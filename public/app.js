@@ -57,6 +57,69 @@ function showAuthTab(mode) {
   authView.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function getAuthFieldError(input) {
+  const value = input.value;
+  if (input.validity.valueMissing || (input.type !== "password" && !value.trim())) {
+    if (input.name === "name") return "Enter your full name.";
+    if (input.name === "phone") return "Enter your mobile number.";
+    return "Enter your password.";
+  }
+  if (input.name === "phone" && !/^[0-9]{10}$/.test(value)) {
+    return "Enter exactly 10 digits.";
+  }
+  if (input.name === "name") {
+    if (value.length < 2) return "Enter at least 2 characters.";
+    if (input.validity.patternMismatch) return "Enter a valid name using letters and common punctuation.";
+  }
+  if (input.type === "password" && input.minLength > 0 && value.length < input.minLength) {
+    return `Use at least ${input.minLength} characters.`;
+  }
+  return "";
+}
+
+function updateAuthFieldError(input) {
+  const error = input.closest(".field").querySelector(".field-error");
+  const message = getAuthFieldError(input);
+  input.dataset.validationShown = "true";
+  if (message) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+  error.textContent = message;
+  return !message;
+}
+
+function validateAuthForm(form) {
+  let firstInvalid = null;
+  for (const input of form.querySelectorAll("input[required]")) {
+    if (!updateAuthFieldError(input) && firstInvalid === null) {
+      firstInvalid = input;
+    }
+  }
+  if (firstInvalid) firstInvalid.focus();
+  return firstInvalid === null;
+}
+
+function clearAuthFormValidation(form) {
+  for (const input of form.querySelectorAll("input[required]")) {
+    input.removeAttribute("aria-invalid");
+    delete input.dataset.validationShown;
+    input.closest(".field").querySelector(".field-error").textContent = "";
+  }
+}
+
+function setupAuthFormValidation(form, feedback) {
+  for (const input of form.querySelectorAll("input[required]")) {
+    input.addEventListener("blur", () => updateAuthFieldError(input));
+    input.addEventListener("input", () => {
+      if (input.dataset.validationShown) updateAuthFieldError(input);
+      feedback.textContent = "";
+      feedback.className = "form-feedback";
+    });
+  }
+}
+
+setupAuthFormValidation(registerForm, registerFeedback);
+setupAuthFormValidation(loginForm, loginFeedback);
+
 document.querySelector("#header-login-link").addEventListener("click", (event) => {
   event.preventDefault();
   showAuthTab("login");
@@ -92,6 +155,7 @@ for (const toggle of document.querySelectorAll("[data-toggle-password]")) {
 
 registerForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!validateAuthForm(registerForm)) return;
   registerFeedback.textContent = "Creating account...";
   registerFeedback.className = "form-feedback";
   try {
@@ -101,6 +165,7 @@ registerForm.addEventListener("submit", async (event) => {
       body: new URLSearchParams(new FormData(registerForm))
     });
     registerForm.reset();
+    clearAuthFormValidation(registerForm);
     setCustomerView(true);
   } catch (error) {
     registerFeedback.textContent = error.message;
@@ -110,6 +175,7 @@ registerForm.addEventListener("submit", async (event) => {
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!validateAuthForm(loginForm)) return;
   loginFeedback.textContent = "Signing in...";
   loginFeedback.className = "form-feedback";
   try {
@@ -119,6 +185,7 @@ loginForm.addEventListener("submit", async (event) => {
       body: new URLSearchParams(new FormData(loginForm))
     });
     loginForm.reset();
+    clearAuthFormValidation(loginForm);
     setCustomerView(true);
   } catch (error) {
     loginFeedback.textContent = error.message;

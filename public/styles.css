@@ -1467,3 +1467,15 @@ button.header-action:hover {
     padding-left: 14px;
   }
 }
+
+.customer-page .auth-form .field-error:not(:empty) {
+  display: block;
+  color: #a63e2e;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.customer-page .auth-form input[aria-invalid="true"] {
+  border-color: #b44b40;
+  box-shadow: 0 0 0 2px rgb(180 75 64 / 10%);
+}
