@@ -31,14 +31,14 @@ A small web application for collecting shop enquiries and managing them from an 
 
    These are typical XAMPP defaults. If your MariaDB username, password, or port is different, update these values. The app creates the `enquiry_tracker` database and required tables when it starts; running `database\setup.sql` manually is optional.
 
-5. Set the admin login in the same file:
+5. **Create the admin login before starting the app.** In `config.properties`, replace the sample values:
 
    ```properties
-   admin.username=admin
+   admin.username=choose-your-admin-username
    admin.password=choose-a-private-password
    ```
 
-   Replace the example password with a private password of at least 12 characters. Do not commit or share `config.properties`; it contains local credentials and is excluded from Git.
+   Replace the username and password with your own values. The password must be at least 12 characters. There is no admin registration/setup page: the app creates this admin account from these settings when it first starts. Keep `config.properties` private; it contains local credentials and is excluded from Git.
 
 ## Build and run
 
@@ -57,7 +57,9 @@ Open these pages in your browser:
 - Submit an enquiry: <http://localhost:8080/enquiry> (requires customer sign-in)
 - Admin dashboard: <http://localhost:8080/admin>
 
-The admin dashboard login is the username and password from `config.properties`. Customers must register or sign in before submitting an enquiry. The form validates the customer's name, phone number, selected product, and enquiry details. Admins can search by name or phone and update an enquiry's status to **New**, **Contacted**, or **Closed**.
+Open <http://localhost:8080/admin> and sign in using the exact username and password you set in `config.properties`. This URL is the admin login/dashboard route; it does not create credentials. The app creates the configured admin account only if that username is not already in the database, so changing the password in the config later does not change an existing account.
+
+Customers must register or sign in before submitting an enquiry. The form validates the customer's name, phone number, selected product, and enquiry details. Admins can search by name or phone and update an enquiry's status to **New**, **Contacted**, or **Closed**.
 
 ## Troubleshooting
 
