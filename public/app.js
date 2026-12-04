@@ -49,6 +49,7 @@ function setCustomerView(signedIn) {
   formView.hidden = !signedIn;
   document.querySelector("#header-login-link").hidden = signedIn;
   document.querySelector("#header-signup-link").hidden = signedIn;
+  logoutButton.hidden = !signedIn;
 }
 
 function selectAuthTab(mode) {
@@ -66,6 +67,7 @@ function renderCustomerRoute() {
     formView.hidden = true;
     document.querySelector("#header-login-link").hidden = true;
     document.querySelector("#header-signup-link").hidden = true;
+    logoutButton.hidden = true;
     return;
   }
   setCustomerView(false);

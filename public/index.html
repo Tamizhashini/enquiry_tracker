@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f2f5ef">
   <title>Enquire about a phone | TTD Mobile</title>
   <link rel="preconnect" href="https://images.unsplash.com">
-  <link rel="stylesheet" href="/styles.css?v=20261204-3">
-  <script src="/app.js?v=20261204-5" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261204-12">
+  <script src="/app.js?v=20261204-6" defer></script>
 </head>
 <body class="customer-page">
   <header class="topbar">
@@ -19,6 +19,7 @@
       <nav class="header-actions reference-nav" aria-label="Account navigation">
         <a id="header-login-link" class="header-nav-link" href="/login">Log in</a>
         <a id="header-signup-link" class="header-nav-link" href="/register">Sign up</a>
+        <button id="customer-logout-button" class="header-nav-button header-action header-signout" type="button" hidden><span class="header-action-icon" aria-hidden="true">&#9211;</span><span>Logout</span></button>
       </nav>
     </div>
   </header>
@@ -48,7 +49,7 @@
     </section>
 
     <section id="customer-form-view" class="form-section contact-card" aria-labelledby="form-title" hidden>
-      <div class="form-card-heading"><div><p class="eyebrow">New enquiry</p><h1 id="form-title">Contact Us</h1></div><button id="customer-logout-button" class="header-action" type="button"><span class="header-action-icon" aria-hidden="true">&#9211;</span><span>Logout</span></button></div>
+      <div class="form-card-heading"><div><p class="eyebrow">New enquiry</p><h1 id="form-title">Contact Us</h1></div></div>
       <form id="enquiry-form" class="enquiry-form" novalidate>
         <div class="name-grid">
           <label class="field"><span>First Name *</span><input id="first-name" name="firstName" autocomplete="given-name" minlength="2" maxlength="50" pattern="[A-Za-z ]*[A-Za-z][A-Za-z ]*" title="Use English letters and spaces only." placeholder="First name" aria-describedby="first-name-error" required><small id="first-name-error" class="field-error" aria-live="polite"></small></label>

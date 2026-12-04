@@ -1165,15 +1165,21 @@ button.header-action:hover {
   color: #147b67;
 }
 
-.admin-page .header-signout {
+.admin-page .header-signout,
+.customer-page .header-signout {
   color: #355848;
+  width: auto;
+  min-height: 40px;
+  padding: 0 12px;
 }
 
-.admin-page .header-signout > span:last-child {
+.admin-page .header-signout > span:last-child,
+.customer-page .header-signout > span:last-child {
   display: inline;
 }
 
-.admin-page .header-signout:hover {
+.admin-page .header-signout:hover,
+.customer-page .header-signout:hover {
   border-bottom-color: #94b0a0;
   color: #147b67;
 }
