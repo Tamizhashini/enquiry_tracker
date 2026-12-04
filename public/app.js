@@ -76,6 +76,9 @@ function getAuthFieldError(input) {
   if (input.type === "password" && input.minLength > 0 && value.length < input.minLength) {
     return `Use at least ${input.minLength} characters.`;
   }
+  if (input.type === "password" && input.minLength > 0 && !/[^\p{L}\p{N}\s]/u.test(value)) {
+    return "Include at least one special character, such as !, @ or #.";
+  }
   return "";
 }
 

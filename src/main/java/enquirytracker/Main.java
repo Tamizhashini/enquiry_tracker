@@ -183,6 +183,9 @@ public class Main {
                 if (password.length < 8) {
                     throw new IllegalArgumentException("Password must be at least 8 characters.");
                 }
+                if (!hasSpecialCharacter(password)) {
+                    throw new IllegalArgumentException("Password must include at least one special character.");
+                }
                 if (database.customerExists(phone)) {
                     throw new IllegalArgumentException("A customer account already exists with this mobile number.");
                 }
@@ -192,6 +195,15 @@ public class Main {
             } finally {
                 java.util.Arrays.fill(password, '\0');
             }
+        }
+
+        private boolean hasSpecialCharacter(char[] password) {
+            for (char character : password) {
+                if (!Character.isLetterOrDigit(character) && !Character.isWhitespace(character)) {
+                    return true;
+                }
+            }
+            return false;
         }
 
         private void customerLogin(HttpExchange exchange) throws Exception {
