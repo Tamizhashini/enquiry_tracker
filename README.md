@@ -61,6 +61,8 @@ Open <http://localhost:8080/admin> and sign in using the exact username and pass
 
 Customers must register or sign in before submitting an enquiry. The form validates the customer's name, phone number, selected product, and enquiry details. Admins can search by name or phone and update an enquiry's status to **New**, **Contacted**, or **Closed**.
 
+Each enquiry stores the selected product's `product_id`, linked to `mobile_products.id`; the admin dashboard displays the corresponding product name. On startup, existing enquiry rows are migrated from the old product-name column to product IDs.
+
 ## Troubleshooting
 
 - **“Missing config.properties”**: Create it by copying `config.properties.example` as shown above.

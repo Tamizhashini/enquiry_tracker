@@ -98,14 +98,7 @@ public class Main {
             String method = exchange.getRequestMethod();
 
             if (path.equals("/api/products") && method.equals("GET")) {
-                java.util.List<String> products = database.getMobileProducts();
-                StringBuilder json = new StringBuilder("[");
-                for (int i = 0; i < products.size(); i++) {
-                    if (i > 0) json.append(',');
-                    json.append(Json.quote(products.get(i)));
-                }
-                json.append(']');
-                sendJson(exchange, 200, json.toString());
+                sendJson(exchange, 200, Json.products(database.getMobileProducts()));
                 return;
             }
             if (path.equals("/api/customer/register") && method.equals("POST")) {
@@ -133,9 +126,9 @@ public class Main {
                     return;
                 }
                 Map<String, String> form = readForm(exchange);
-                validateEnquiry(form);
+                int productId = validateEnquiry(form);
                 database.createEnquiry(form.get("name").trim(), form.get("phone").trim(),
-                        form.get("product").trim(), form.get("message").trim());
+                        productId, form.get("message").trim());
                 sendJson(exchange, 201, "{\"message\":\"Your enquiry was sent.\"}");
                 return;
             }
@@ -361,10 +354,9 @@ public class Main {
         }
     }
 
-    private void validateEnquiry(Map<String, String> form) throws java.sql.SQLException {
+    private int validateEnquiry(Map<String, String> form) throws java.sql.SQLException {
         String name = form.getOrDefault("name", "");
         String phone = form.getOrDefault("phone", "");
-        String product = form.getOrDefault("product", "").trim();
         String message = form.getOrDefault("message", "").trim();
         if (name.length() < 2 || name.length() > 100 || !name.matches("[A-Za-z ]*[A-Za-z][A-Za-z ]*")) {
             throw new IllegalArgumentException("Use English letters and spaces only.");
@@ -372,10 +364,19 @@ public class Main {
         if (!phone.matches("[6-9][0-9]{9}")) {
             throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
         }
-        if (!database.mobileProductExists(product)) throw new IllegalArgumentException("Choose a product from the list.");
+        int productId;
+        try {
+            productId = Integer.parseInt(form.getOrDefault("product", ""));
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("Choose a product from the list.");
+        }
+        if (productId < 1 || !database.mobileProductExists(productId)) {
+            throw new IllegalArgumentException("Choose a product from the list.");
+        }
         if (message.length() < 10 || message.length() > 1000) {
             throw new IllegalArgumentException("Enquiry details must be 10 to 1000 characters.");
         }
+        return productId;
     }
 
     private static void validateStatus(String status) {

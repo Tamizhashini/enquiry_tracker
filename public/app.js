@@ -37,7 +37,7 @@ async function loadCustomerProducts() {
     const select = document.querySelector("#customer-product");
     select.replaceChildren(new Option("Select a phone", "", true, true));
     for (const product of products) {
-      select.append(new Option(product, product));
+      select.append(new Option(product.name, product.id));
     }
   } catch (error) {
     const select = document.querySelector("#customer-product");

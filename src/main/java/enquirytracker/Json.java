@@ -46,4 +46,15 @@ public final class Json {
         }
         return json.append(']').toString();
     }
+
+    public static String products(List<MobileProduct> products) {
+        StringBuilder json = new StringBuilder("[");
+        for (int index = 0; index < products.size(); index++) {
+            if (index > 0) json.append(',');
+            MobileProduct product = products.get(index);
+            json.append("{\"id\":").append(product.id())
+                    .append(",\"name\":").append(quote(product.name())).append('}');
+        }
+        return json.append(']').toString();
+    }
 }

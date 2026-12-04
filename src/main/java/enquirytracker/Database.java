@@ -55,11 +55,16 @@ public class Database {
     public void initialize() throws SQLException {
         createDatabaseIfMissing();
 
+        String mobileProducts = "CREATE TABLE IF NOT EXISTS mobile_products ("
+                + "id INT PRIMARY KEY AUTO_INCREMENT,"
+                + "name VARCHAR(100) NOT NULL UNIQUE,"
+                + "active BOOLEAN NOT NULL DEFAULT TRUE"
+                + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
         String enquiries = "CREATE TABLE IF NOT EXISTS enquiries ("
                 + "id INT PRIMARY KEY AUTO_INCREMENT,"
                 + "name VARCHAR(100) NOT NULL,"
                 + "phone VARCHAR(10) NOT NULL,"
-                + "product VARCHAR(100) NOT NULL,"
+                + "product_id INT NULL,"
                 + "message VARCHAR(1000) NOT NULL,"
                 + "status VARCHAR(20) NOT NULL DEFAULT 'New',"
                 + "created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,"
@@ -76,17 +81,67 @@ public class Database {
                 + "password_hash VARCHAR(300) NOT NULL,"
                 + "created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP"
                 + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
-        String mobileProducts = "CREATE TABLE IF NOT EXISTS mobile_products ("
-                + "id INT PRIMARY KEY AUTO_INCREMENT,"
-                + "name VARCHAR(100) NOT NULL UNIQUE,"
-                + "active BOOLEAN NOT NULL DEFAULT TRUE"
-                + ") ENGINE=InnoDB DEFAULT CHARSET=utf8mb4";
         try (Connection connection = connect(); Statement statement = connection.createStatement()) {
+            statement.execute(mobileProducts);
+            seedMobileProducts(statement);
             statement.execute(enquiries);
             statement.execute(admins);
             statement.execute(customers);
-            statement.execute(mobileProducts);
-            seedMobileProducts(statement);
+            migrateEnquiryProducts(connection, statement);
+        }
+    }
+
+    private void migrateEnquiryProducts(Connection connection, Statement statement) throws SQLException {
+        if (!columnExists(connection, "enquiries", "product_id")) {
+            statement.execute("ALTER TABLE enquiries ADD COLUMN product_id INT NULL AFTER phone");
+        }
+
+        if (columnExists(connection, "enquiries", "product")) {
+            statement.executeUpdate("INSERT IGNORE INTO mobile_products (name, active) "
+                    + "SELECT DISTINCT TRIM(product), FALSE FROM enquiries "
+                    + "WHERE product IS NOT NULL AND TRIM(product) <> ''");
+            statement.executeUpdate("UPDATE enquiries e JOIN mobile_products p "
+                    + "ON p.name = TRIM(e.product) SET e.product_id = p.id "
+                    + "WHERE e.product_id IS NULL AND e.product IS NOT NULL AND TRIM(e.product) <> ''");
+        }
+
+        statement.executeUpdate("UPDATE enquiries SET product_id = "
+                + "(SELECT id FROM mobile_products WHERE name = 'Other mobile phone' LIMIT 1) "
+                + "WHERE product_id IS NULL");
+        statement.execute("ALTER TABLE enquiries MODIFY product_id INT NOT NULL");
+
+        if (!foreignKeyExists(connection, "enquiries", "fk_enquiries_product")) {
+            statement.execute("ALTER TABLE enquiries ADD CONSTRAINT fk_enquiries_product "
+                    + "FOREIGN KEY (product_id) REFERENCES mobile_products(id)");
+        }
+
+        if (columnExists(connection, "enquiries", "product")) {
+            statement.execute("ALTER TABLE enquiries DROP COLUMN product");
+        }
+    }
+
+    private boolean columnExists(Connection connection, String table, String column) throws SQLException {
+        String sql = "SELECT 1 FROM information_schema.columns "
+                + "WHERE table_schema = DATABASE() AND table_name = ? AND column_name = ?";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, table);
+            statement.setString(2, column);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
+        }
+    }
+
+    private boolean foreignKeyExists(Connection connection, String table, String constraint) throws SQLException {
+        String sql = "SELECT 1 FROM information_schema.table_constraints "
+                + "WHERE constraint_schema = DATABASE() AND table_name = ? "
+                + "AND constraint_name = ? AND constraint_type = 'FOREIGN KEY'";
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, table);
+            statement.setString(2, constraint);
+            try (ResultSet result = statement.executeQuery()) {
+                return result.next();
+            }
         }
     }
 
@@ -120,22 +175,22 @@ public class Database {
         }
     }
 
-    public java.util.List<String> getMobileProducts() throws SQLException {
-        java.util.List<String> products = new java.util.ArrayList<>();
-        String sql = "SELECT name FROM mobile_products WHERE active = TRUE ORDER BY name";
+    public List<MobileProduct> getMobileProducts() throws SQLException {
+        List<MobileProduct> products = new ArrayList<>();
+        String sql = "SELECT id, name FROM mobile_products WHERE active = TRUE ORDER BY name";
         try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet result = statement.executeQuery()) {
             while (result.next()) {
-                products.add(result.getString("name"));
+                products.add(new MobileProduct(result.getInt("id"), result.getString("name")));
             }
         }
         return products;
     }
 
-    public boolean mobileProductExists(String name) throws SQLException {
-        String sql = "SELECT 1 FROM mobile_products WHERE active = TRUE AND name = ?";
+    public boolean mobileProductExists(int id) throws SQLException {
+        String sql = "SELECT 1 FROM mobile_products WHERE active = TRUE AND id = ?";
         try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, name);
+            statement.setInt(1, id);
             try (ResultSet result = statement.executeQuery()) {
                 return result.next();
             }
@@ -194,12 +249,12 @@ public class Database {
         }
     }
 
-    public void createEnquiry(String name, String phone, String product, String message) throws SQLException {
-        String sql = "INSERT INTO enquiries (name, phone, product, message) VALUES (?, ?, ?, ?)";
+    public void createEnquiry(String name, String phone, int productId, String message) throws SQLException {
+        String sql = "INSERT INTO enquiries (name, phone, product_id, message) VALUES (?, ?, ?, ?)";
         try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, name);
             statement.setString(2, phone);
-            statement.setString(3, product);
+            statement.setInt(3, productId);
             statement.setString(4, message);
             statement.executeUpdate();
         }
@@ -207,10 +262,11 @@ public class Database {
 
     public List<Enquiry> findEnquiries(String search, String status, int limit, int offset) throws SQLException {
         boolean hasStatus = !status.isBlank();
-        String sql = "SELECT id, name, phone, product, message, status, created_at FROM enquiries "
-                + "WHERE (name LIKE ? OR phone LIKE ?)";
-        if (hasStatus) sql += " AND status = ?";
-        sql += " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?";
+        String sql = "SELECT e.id, e.name, e.phone, p.name AS product, e.message, e.status, e.created_at "
+                + "FROM enquiries e JOIN mobile_products p ON p.id = e.product_id "
+                + "WHERE (e.name LIKE ? OR e.phone LIKE ?)";
+        if (hasStatus) sql += " AND e.status = ?";
+        sql += " ORDER BY e.created_at DESC, e.id DESC LIMIT ? OFFSET ?";
         List<Enquiry> enquiries = new ArrayList<>();
         try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
             String pattern = "%" + search + "%";
