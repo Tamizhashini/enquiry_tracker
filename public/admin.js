@@ -36,6 +36,8 @@ function showLogin() {
   loginView.hidden = false;
   headerLogoutButton.hidden = true;
   notificationButton.hidden = true;
+  loginForm.reset();
+  setFeedback(loginFeedback, "");
 }
 
 function showDashboard() {
@@ -134,10 +136,12 @@ loginForm.addEventListener("submit", async (event) => {
 });
 
 async function logout() {
+  headerLogoutButton.disabled = true;
   try {
     await request("/api/logout", { method: "POST" });
   } finally {
     showLogin();
+    headerLogoutButton.disabled = false;
   }
 }
 

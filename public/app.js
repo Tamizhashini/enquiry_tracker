@@ -34,14 +34,52 @@ async function customerRequest(url, options = {}) {
 async function loadCustomerProducts() {
   try {
     const products = await customerRequest("/api/products");
-    const select = document.querySelector("#customer-product");
-    select.replaceChildren(new Option("Select a phone", "", true, true));
+    const trigger = document.querySelector("#customer-product-trigger");
+    const label = document.querySelector("#customer-product-label");
+    const menu = document.querySelector("#customer-product-menu");
+    const hiddenInput = document.querySelector("#customer-product");
+    label.textContent = "Select a phone";
+    menu.replaceChildren();
     for (const product of products) {
-      select.append(new Option(product.name, product.id));
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "product-option";
+      option.setAttribute("role", "option");
+      option.dataset.id = product.id;
+      option.textContent = product.name;
+      option.addEventListener("click", () => {
+        hiddenInput.value = product.id;
+        label.textContent = product.name;
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.classList.remove("active");
+        if (hiddenInput.dataset.validationShown) updateEnquiryFieldError(hiddenInput);
+        formFeedback.textContent = "";
+        formFeedback.className = "form-feedback";
+      });
+      menu.append(option);
     }
+    trigger.addEventListener("click", () => {
+      menu.hidden = !menu.hidden;
+      trigger.setAttribute("aria-expanded", String(!menu.hidden));
+      trigger.classList.toggle("active", !menu.hidden);
+    });
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".product-picker")) {
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.classList.remove("active");
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        menu.hidden = true;
+        trigger.setAttribute("aria-expanded", "false");
+        trigger.classList.remove("active");
+      }
+    });
   } catch (error) {
-    const select = document.querySelector("#customer-product");
-    select.replaceChildren(new Option("Phones could not be loaded", "", true, true));
+    document.querySelector("#customer-product-label").textContent = "Phones could not be loaded";
   }
 }
 

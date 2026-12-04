@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#f2f5ef">
   <title>Enquire about a phone | TTD Mobile</title>
   <link rel="preconnect" href="https://images.unsplash.com">
-  <link rel="stylesheet" href="/styles.css?v=20261204-12">
-  <script src="/app.js?v=20261205-1" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261205-4">
+  <script src="/app.js?v=20261205-4" defer></script>
 </head>
 <body class="customer-page">
   <header class="topbar">
@@ -56,7 +56,15 @@
           <label class="field"><span>Last Name *</span><input id="last-name" name="lastName" autocomplete="family-name" minlength="1" maxlength="50" pattern="[A-Za-z ]*[A-Za-z][A-Za-z ]*" title="Use English letters and spaces only." placeholder="Last name" aria-describedby="last-name-error" required><small id="last-name-error" class="field-error" aria-live="polite"></small></label>
         </div>
         <label class="field"><span>Mobile Number *</span><input id="enquiry-phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." placeholder="9876543210" aria-describedby="enquiry-phone-error" required><small id="enquiry-phone-error" class="field-error" aria-live="polite"></small></label>
-        <label class="field"><span>Phone Interested In *</span><select name="product" id="customer-product" aria-describedby="product-error" required><option value="" selected disabled>Loading phones...</option></select><small id="product-error" class="field-error" aria-live="polite"></small></label>
+        <div class="field product-picker">
+          <span>Phone Interested In *</span>
+          <div class="product-control">
+            <button id="customer-product-trigger" class="product-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-describedby="product-error"><span id="customer-product-label">Loading phones...</span><span class="product-chevron" aria-hidden="true"></span></button>
+            <div id="customer-product-menu" class="product-menu" role="listbox" aria-label="Phone Interested In" hidden></div>
+          </div>
+          <input type="hidden" name="product" id="customer-product" required>
+          <small id="product-error" class="field-error" aria-live="polite"></small>
+        </div>
         <label class="field field-wide"><span>Enquiry Details *</span><textarea name="message" id="message" rows="4" minlength="10" maxlength="1000" placeholder="How can we help?" aria-describedby="message-error" required></textarea><small class="message-counter"><span id="message-count">0</span> / 1,000</small><small id="message-error" class="field-error" aria-live="polite"></small></label>
         <input type="hidden" name="name" id="full-name">
         <button class="button button-dark submit-wide" type="submit">Submit</button>
