@@ -171,12 +171,12 @@ public class Main {
         private void registerCustomer(HttpExchange exchange) throws Exception {
             Map<String, String> form = readForm(exchange);
             String name = form.getOrDefault("name", "");
-            String phone = form.getOrDefault("phone", "").trim();
+            String phone = form.getOrDefault("phone", "");
             char[] password = form.getOrDefault("password", "").toCharArray();
             try {
                 if (name.length() < 2 || name.length() > 100
-                        || !name.matches("[A-Za-z]+(?: [A-Za-z]+)*")) {
-                    throw new IllegalArgumentException("Use English letters only, with single spaces between name parts. No leading or trailing spaces.");
+                        || !name.matches("[A-Za-z ]*[A-Za-z][A-Za-z ]*")) {
+                    throw new IllegalArgumentException("Use English letters and spaces only.");
                 }
                 if (!phone.matches("[6-9][0-9]{9}")) {
                     throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
@@ -216,7 +216,7 @@ public class Main {
 
         private void customerLogin(HttpExchange exchange) throws Exception {
             Map<String, String> form = readForm(exchange);
-            String phone = form.getOrDefault("phone", "").trim();
+            String phone = form.getOrDefault("phone", "");
             char[] password = form.getOrDefault("password", "").toCharArray();
             try {
                 if (!phone.matches("[6-9][0-9]{9}")) {
@@ -381,17 +381,20 @@ public class Main {
 
     private void validateEnquiry(Map<String, String> form, boolean includeStatus) throws java.sql.SQLException {
         String name = form.getOrDefault("name", "");
-        String phone = form.getOrDefault("phone", "").trim();
+        String phone = form.getOrDefault("phone", "");
         String product = form.getOrDefault("product", "").trim();
         String message = form.getOrDefault("message", "").trim();
-        if (name.length() < 2 || name.length() > 100 || !name.matches("[A-Za-z]+(?: [A-Za-z]+)*")) {
-            throw new IllegalArgumentException("Use English letters only, with single spaces between name parts. No leading or trailing spaces.");
+        if (name.length() < 2 || name.length() > 100 || !name.matches("[A-Za-z ]*[A-Za-z][A-Za-z ]*")) {
+            throw new IllegalArgumentException("Use English letters and spaces only.");
         }
         if (!phone.matches("[6-9][0-9]{9}")) {
             throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
         }
         if (!database.mobileProductExists(product)) throw new IllegalArgumentException("Choose a product from the list.");
         if (message.isEmpty() || message.length() > 1000) throw new IllegalArgumentException("Message must be 1 to 1000 characters.");
+        if (!includeStatus && !"on".equals(form.getOrDefault("consent", ""))) {
+            throw new IllegalArgumentException("Consent is required.");
+        }
         if (includeStatus) validateStatus(form.getOrDefault("status", ""));
     }
 

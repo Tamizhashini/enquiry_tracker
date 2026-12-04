@@ -12,7 +12,6 @@ const formFeedback = document.querySelector("#form-feedback");
 const firstNameInput = document.querySelector("#first-name");
 const lastNameInput = document.querySelector("#last-name");
 const fullNameInput = document.querySelector("#full-name");
-const phoneInput = enquiryForm.elements.namedItem("phone");
 const authDraftKey = "enquiry-tracker-auth-draft";
 let authDraftWarningShown = false;
 
@@ -72,7 +71,7 @@ function getAuthFieldError(input) {
   if (input.name === "name") {
     if (value.length < 2) return "Enter at least 2 characters.";
     if (input.validity.patternMismatch) {
-      return "Use English letters only, with single spaces between name parts. No leading or trailing spaces.";
+      return "Use English letters and spaces only.";
     }
   }
   if (input.type === "password" && input.minLength > 0
@@ -88,9 +87,14 @@ function getAuthFieldError(input) {
 }
 
 function updateAuthFieldError(input) {
-  const error = input.closest(".field").querySelector(".field-error");
   const message = getAuthFieldError(input);
   input.dataset.validationShown = "true";
+  return setInlineFieldError(input, message);
+}
+
+function setInlineFieldError(input, message) {
+  const field = input.closest(".field, .consent-field");
+  const error = field.querySelector(".field-error");
   if (message) input.setAttribute("aria-invalid", "true");
   else input.removeAttribute("aria-invalid");
   error.textContent = message;
@@ -184,8 +188,86 @@ function clearAuthDraft() {
   }
 }
 
+function getEnquiryFieldError(input) {
+  const value = input.value;
+  if (input.type === "checkbox") {
+    return input.checked ? "" : "Please consent to being contacted.";
+  }
+  if (!value.trim()) {
+    if (input.name === "firstName") return "Enter your first name.";
+    if (input.name === "lastName") return "Enter your last name.";
+    if (input.name === "phone") return "Enter your mobile number.";
+    if (input.name === "product") return "Choose a phone.";
+    return "Enter a message.";
+  }
+  if (input.name === "firstName" || input.name === "lastName") {
+    if (value.length < input.minLength) return `Enter at least ${input.minLength} characters.`;
+    if (!/^[A-Za-z ]*[A-Za-z][A-Za-z ]*$/.test(value)) {
+      return "Use English letters and spaces only.";
+    }
+  }
+  if (input.name === "phone" && !/^[6-9][0-9]{9}$/.test(value)) {
+    return "Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.";
+  }
+  if (input.name === "message" && value.length > 1000) {
+    return "Message must be 1 to 1000 characters.";
+  }
+  return "";
+}
+
+function updateEnquiryFieldError(input) {
+  let message = getEnquiryFieldError(input);
+  if (!message && input.name === "lastName"
+      && `${firstNameInput.value} ${lastNameInput.value}`.length > 100) {
+    message = "Full name must be 100 characters or fewer.";
+  }
+  input.dataset.validationShown = "true";
+  return setInlineFieldError(input, message);
+}
+
+function validateEnquiryForm() {
+  let firstInvalid = null;
+  for (const input of enquiryForm.querySelectorAll("input[required], select[required], textarea[required]")) {
+    if (!updateEnquiryFieldError(input) && firstInvalid === null) {
+      firstInvalid = input;
+    }
+  }
+  fullNameInput.value = `${firstNameInput.value} ${lastNameInput.value}`;
+  if (firstInvalid) firstInvalid.focus();
+  return firstInvalid === null;
+}
+
+function clearEnquiryFormValidation() {
+  for (const input of enquiryForm.querySelectorAll("input[required], select[required], textarea[required]")) {
+    input.removeAttribute("aria-invalid");
+    delete input.dataset.validationShown;
+    input.closest(".field, .consent-field").querySelector(".field-error").textContent = "";
+  }
+}
+
+function setupEnquiryValidation() {
+  const fields = enquiryForm.querySelectorAll("input[required], select[required], textarea[required]");
+  for (const input of fields) {
+    input.addEventListener("blur", () => updateEnquiryFieldError(input));
+    const refreshErrors = () => {
+      if (input.dataset.validationShown) updateEnquiryFieldError(input);
+      if (input.name === "firstName" && lastNameInput.dataset.validationShown) {
+        updateEnquiryFieldError(lastNameInput);
+      }
+      if (input.name === "lastName" && firstNameInput.dataset.validationShown) {
+        updateEnquiryFieldError(firstNameInput);
+      }
+      formFeedback.textContent = "";
+      formFeedback.className = "form-feedback";
+    };
+    input.addEventListener("input", refreshErrors);
+    input.addEventListener("change", refreshErrors);
+  }
+}
+
 setupAuthFormValidation(registerForm, registerFeedback);
 setupAuthFormValidation(loginForm, loginFeedback);
+setupEnquiryValidation();
 registerForm.addEventListener("input", saveAuthDraft);
 loginForm.addEventListener("input", saveAuthDraft);
 
@@ -284,33 +366,9 @@ async function checkCustomerSession() {
   }
 }
 
-firstNameInput.addEventListener("input", () => firstNameInput.setCustomValidity(""));
-lastNameInput.addEventListener("input", () => {
-  firstNameInput.setCustomValidity("");
-  lastNameInput.setCustomValidity("");
-});
-phoneInput.addEventListener("input", () => phoneInput.setCustomValidity(""));
-
 enquiryForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-
-  const firstName = firstNameInput.value;
-  const lastName = lastNameInput.value;
-  const name = `${firstName} ${lastName}`;
-  const phone = phoneInput.value.trim();
-  fullNameInput.value = name;
-  firstNameInput.setCustomValidity("");
-  lastNameInput.setCustomValidity("");
-  phoneInput.setCustomValidity("");
-
-  if (!/^(?=.{2,100}$)[A-Za-z]+(?: [A-Za-z]+)*$/.test(name)) {
-    firstNameInput.setCustomValidity("Use English letters only, with single spaces between name parts. No leading or trailing spaces.");
-  }
-  if (!/^[6-9][0-9]{9}$/.test(phone)) {
-    phoneInput.setCustomValidity("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
-  }
-
-  if (!enquiryForm.reportValidity()) return;
+  if (!validateEnquiryForm()) return;
 
   const submitButton = enquiryForm.querySelector("button[type='submit']");
   submitButton.disabled = true;
@@ -326,6 +384,7 @@ enquiryForm.addEventListener("submit", async (event) => {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "We could not send your enquiry.");
     enquiryForm.reset();
+    clearEnquiryFormValidation();
     messageCount.textContent = "0";
     formFeedback.textContent = "Success! Your enquiry has been submitted. Our team will contact you soon.";
     formFeedback.className = "form-feedback success-message";

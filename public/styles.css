@@ -1479,3 +1479,36 @@ button.header-action:hover {
   border-color: #b44b40;
   box-shadow: 0 0 0 2px rgb(180 75 64 / 10%);
 }
+
+.customer-page .enquiry-form .field-error:not(:empty) {
+  display: block;
+  color: #a63e2e;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.customer-page .enquiry-form input[aria-invalid="true"]:not([type="checkbox"]),
+.customer-page .enquiry-form select[aria-invalid="true"],
+.customer-page .enquiry-form textarea[aria-invalid="true"] {
+  border-color: #b44b40;
+  box-shadow: 0 0 0 2px rgb(180 75 64 / 10%);
+}
+
+.consent-field {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.consent-field .field-error:not(:empty) {
+  display: block;
+  color: #a63e2e;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.consent-row input[aria-invalid="true"] {
+  outline: 2px solid rgb(180 75 64 / 35%);
+  outline-offset: 2px;
+}
