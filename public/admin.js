@@ -46,6 +46,73 @@ function setFeedback(element, message, type = "") {
   element.className = `form-feedback ${type}`;
 }
 
+function getAdminFieldError(input) {
+  const value = input.value;
+  if (input.type === "password" ? value.length === 0 : !value.trim()) {
+    if (input.name === "username") return "Enter your username.";
+    if (input.name === "password") return "Enter your password.";
+    if (input.name === "name") return "Enter a name.";
+    if (input.name === "phone") return "Enter a mobile number.";
+    if (input.name === "product") return "Choose a phone.";
+    return "Enter a message.";
+  }
+  if (input.name === "name") {
+    if (value.length < input.minLength) return `Enter at least ${input.minLength} characters.`;
+    if (!/^[A-Za-z ]*[A-Za-z][A-Za-z ]*$/.test(value)) {
+      return "Use English letters and spaces only.";
+    }
+  }
+  if (input.name === "phone") {
+    if (!/^[0-9]+$/.test(value)) return "Enter digits only; no spaces or special characters.";
+    if (value.length !== 10) return "Enter a 10-digit mobile number.";
+    if (!/^[6-9]/.test(value)) return "Mobile number must start with 6, 7, 8, or 9.";
+  }
+  return "";
+}
+
+function updateAdminFieldError(input) {
+  const message = getAdminFieldError(input);
+  const error = input.closest(".field").querySelector(".field-error");
+  input.dataset.validationShown = "true";
+  if (message) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+  error.textContent = message;
+  return !message;
+}
+
+function validateAdminForm(form) {
+  let firstInvalid = null;
+  for (const input of form.querySelectorAll("input[required], select[required], textarea[required]")) {
+    if (!updateAdminFieldError(input) && firstInvalid === null) firstInvalid = input;
+  }
+  if (firstInvalid) firstInvalid.focus();
+  return firstInvalid === null;
+}
+
+function clearAdminFormValidation(form) {
+  for (const input of form.querySelectorAll("input[required], select[required], textarea[required]")) {
+    input.removeAttribute("aria-invalid");
+    delete input.dataset.validationShown;
+    input.closest(".field").querySelector(".field-error").textContent = "";
+  }
+}
+
+function setupAdminFormValidation(form, feedback) {
+  for (const input of form.querySelectorAll("input[required], select[required], textarea[required]")) {
+    input.addEventListener("blur", () => updateAdminFieldError(input));
+    const refresh = () => {
+      if (input.dataset.validationShown) updateAdminFieldError(input);
+      feedback.textContent = "";
+      feedback.className = "form-feedback";
+    };
+    input.addEventListener("input", refresh);
+    input.addEventListener("change", refresh);
+  }
+}
+
+setupAdminFormValidation(loginForm, loginFeedback);
+setupAdminFormValidation(editForm, document.querySelector("#edit-feedback"));
+
 async function loadAdminProducts() {
   try {
     const response = await fetch("/api/products", { credentials: "same-origin" });
@@ -81,6 +148,7 @@ document.querySelector("#toggle-password").addEventListener("click", (event) => 
 
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!validateAdminForm(loginForm)) return;
   const button = loginForm.querySelector("button[type='submit']");
   button.disabled = true;
   setFeedback(loginFeedback, "Signing in...");
@@ -231,12 +299,14 @@ function openEdit(enquiry) {
   for (const [key, value] of Object.entries(enquiry)) {
     if (editForm.elements.namedItem(key)) editForm.elements.namedItem(key).value = value;
   }
+  clearAdminFormValidation(editForm);
   setFeedback(document.querySelector("#edit-feedback"), "");
   editDialog.showModal();
 }
 
 editForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (!validateAdminForm(editForm)) return;
   const id = editForm.elements.namedItem("id").value;
   const formData = new FormData(editForm);
   formData.delete("id");

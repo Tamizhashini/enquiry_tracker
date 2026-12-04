@@ -1466,6 +1466,20 @@ button.header-action:hover {
   box-shadow: 0 0 0 2px rgb(180 75 64 / 10%);
 }
 
+.admin-page .field-error:not(:empty) {
+  display: block;
+  color: #a63e2e;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.admin-page .field input[aria-invalid="true"],
+.admin-page .field select[aria-invalid="true"],
+.admin-page .field textarea[aria-invalid="true"] {
+  border-color: #b44b40;
+  box-shadow: 0 0 0 2px rgb(180 75 64 / 10%);
+}
+
 .contact-card .form-feedback.success-message {
   padding: 10px 12px;
   border: 1px solid #b8dfc7;

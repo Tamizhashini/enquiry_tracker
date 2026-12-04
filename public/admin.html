@@ -30,9 +30,9 @@
         <h1>Admin Login</h1>
         <p>Sign in to manage customer enquiries.</p>
       </div>
-      <form id="login-form" class="auth-form login-form">
-        <label class="field"><span>Username</span><input name="username" autocomplete="username" placeholder="Enter username" required></label>
-        <label class="field"><span>Password</span><span class="password-field"><input name="password" type="password" autocomplete="current-password" placeholder="Enter password" required><button id="toggle-password" class="password-toggle" type="button" aria-label="Show password">Show</button></span></label>
+      <form id="login-form" class="auth-form login-form" novalidate>
+        <label class="field"><span>Username</span><input name="username" autocomplete="username" placeholder="Enter username" aria-describedby="admin-username-error" required><small id="admin-username-error" class="field-error" aria-live="polite"></small></label>
+        <label class="field"><span>Password</span><span class="password-field"><input name="password" type="password" autocomplete="current-password" placeholder="Enter password" aria-describedby="admin-password-error" required><button id="toggle-password" class="password-toggle" type="button" aria-label="Show password">Show</button></span><small id="admin-password-error" class="field-error" aria-live="polite"></small></label>
         <button class="button button-dark auth-submit" type="submit">Sign in</button>
         <p id="login-feedback" class="form-feedback" role="status" aria-live="polite"></p>
       </form>
@@ -58,13 +58,13 @@
     </section>
   </main>
   <dialog id="edit-dialog" class="edit-dialog">
-    <form id="edit-form" class="edit-form">
+    <form id="edit-form" class="edit-form" novalidate>
       <div class="dialog-heading"><div><p class="eyebrow">Edit record</p><h2>Update enquiry</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Close">&#10005;</button></div>
       <input type="hidden" name="id">
-      <label class="field"><span>Name</span><input name="name" minlength="2" maxlength="100" pattern="[A-Za-z ]*[A-Za-z][A-Za-z ]*" title="Use English letters and spaces only." required></label>
-      <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." required></label>
-      <label class="field"><span>Product interest</span><select name="product" required><option value="" selected disabled>Loading phones...</option></select></label>
-      <label class="field"><span>Message</span><textarea name="message" rows="4" maxlength="1000" required></textarea></label>
+      <label class="field"><span>Name</span><input name="name" minlength="2" maxlength="100" pattern="[A-Za-z ]*[A-Za-z][A-Za-z ]*" title="Use English letters and spaces only." aria-describedby="edit-name-error" required><small id="edit-name-error" class="field-error" aria-live="polite"></small></label>
+      <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." aria-describedby="edit-phone-error" required><small id="edit-phone-error" class="field-error" aria-live="polite"></small></label>
+      <label class="field"><span>Product interest</span><select name="product" aria-describedby="edit-product-error" required><option value="" selected disabled>Loading phones...</option></select><small id="edit-product-error" class="field-error" aria-live="polite"></small></label>
+      <label class="field"><span>Message</span><textarea name="message" rows="4" maxlength="1000" aria-describedby="edit-message-error" required></textarea><small id="edit-message-error" class="field-error" aria-live="polite"></small></label>
       <label class="field"><span>Status</span><select name="status"><option>New</option><option>Contacted</option><option>Closed</option></select></label>
       <div class="dialog-actions"><button class="button button-outline" id="cancel-edit" type="button">Cancel</button><button class="button button-dark" type="submit">Save changes</button></div>
       <p id="edit-feedback" class="form-feedback" role="status" aria-live="polite"></p>

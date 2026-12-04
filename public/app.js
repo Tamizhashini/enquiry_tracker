@@ -12,8 +12,12 @@ const formFeedback = document.querySelector("#form-feedback");
 const firstNameInput = document.querySelector("#first-name");
 const lastNameInput = document.querySelector("#last-name");
 const fullNameInput = document.querySelector("#full-name");
-const authDraftKey = "enquiry-tracker-auth-draft";
-let authDraftWarningShown = false;
+
+try {
+  sessionStorage.removeItem("enquiry-tracker-auth-draft");
+} catch (error) {
+  console.error("Could not clear previously saved form details.", error);
+}
 
 document.querySelector("#year").textContent = new Date().getFullYear();
 
@@ -58,6 +62,13 @@ function showAuthTab(mode) {
   authView.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
+function getMobileNumberError(value) {
+  if (!/^[0-9]+$/.test(value)) return "Enter digits only; no spaces or special characters.";
+  if (value.length !== 10) return "Enter a 10-digit mobile number.";
+  if (!/^[6-9]/.test(value)) return "Mobile number must start with 6, 7, 8, or 9.";
+  return "";
+}
+
 function getAuthFieldError(input) {
   const value = input.value;
   if (input.validity.valueMissing || (input.type !== "password" && !value.trim())) {
@@ -65,23 +76,20 @@ function getAuthFieldError(input) {
     if (input.name === "phone") return "Enter your mobile number.";
     return "Enter your password.";
   }
-  if (input.name === "phone" && !/^[6-9][0-9]{9}$/.test(value)) {
-    return "Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.";
-  }
+  if (input.name === "phone") return getMobileNumberError(value);
   if (input.name === "name") {
     if (value.length < 2) return "Enter at least 2 characters.";
     if (input.validity.patternMismatch) {
       return "Use English letters and spaces only.";
     }
   }
-  if (input.type === "password" && input.minLength > 0
-      && (value.length < input.minLength
-        || !/[A-Z]/.test(value)
-        || !/[a-z]/.test(value)
-        || !/[0-9]/.test(value)
-        || !/[@#$%&*]/.test(value)
-        || /\s/.test(value))) {
-    return "Use 8+ characters with uppercase, lowercase, a number, one of @ # $ % & *, and no spaces.";
+  if (input.type === "password" && input.minLength > 0) {
+    if (value.length < input.minLength) return `Use at least ${input.minLength} characters.`;
+    if (!/[A-Z]/.test(value)) return "Add at least one uppercase letter.";
+    if (!/[a-z]/.test(value)) return "Add at least one lowercase letter.";
+    if (!/[0-9]/.test(value)) return "Add at least one number.";
+    if (!/[@#$%&*]/.test(value)) return "Add at least one special character: @, #, $, %, &, or *.";
+    if (/\s/.test(value)) return "Do not include spaces.";
   }
   return "";
 }
@@ -131,63 +139,6 @@ function setupAuthFormValidation(form, feedback) {
   }
 }
 
-function showAuthDraftStorageWarning() {
-  if (authDraftWarningShown) return;
-  authDraftWarningShown = true;
-  const feedback = loginForm.hidden ? registerFeedback : loginFeedback;
-  feedback.textContent = "Form details could not be saved for refresh.";
-  feedback.className = "form-feedback error-message";
-}
-
-function saveAuthDraft() {
-  const draft = {
-    mode: loginForm.hidden ? "register" : "login",
-    registerName: registerForm.elements.namedItem("name").value,
-    registerPhone: registerForm.elements.namedItem("phone").value,
-    loginPhone: loginForm.elements.namedItem("phone").value
-  };
-  try {
-    sessionStorage.setItem(authDraftKey, JSON.stringify(draft));
-  } catch {
-    showAuthDraftStorageWarning();
-  }
-}
-
-function restoreAuthDraft() {
-  let draft;
-  try {
-    const saved = sessionStorage.getItem(authDraftKey);
-    if (!saved) return;
-    draft = JSON.parse(saved);
-  } catch {
-    showAuthDraftStorageWarning();
-    return;
-  }
-
-  if (!draft || !["register", "login"].includes(draft.mode)) {
-    showAuthDraftStorageWarning();
-    return;
-  }
-  if (typeof draft.registerName === "string") {
-    registerForm.elements.namedItem("name").value = draft.registerName;
-  }
-  if (typeof draft.registerPhone === "string") {
-    registerForm.elements.namedItem("phone").value = draft.registerPhone;
-  }
-  if (typeof draft.loginPhone === "string") {
-    loginForm.elements.namedItem("phone").value = draft.loginPhone;
-  }
-  if (draft.mode === "login") loginTab.click();
-}
-
-function clearAuthDraft() {
-  try {
-    sessionStorage.removeItem(authDraftKey);
-  } catch {
-    showAuthDraftStorageWarning();
-  }
-}
-
 function getEnquiryFieldError(input) {
   const value = input.value;
   if (!value.trim()) {
@@ -203,9 +154,7 @@ function getEnquiryFieldError(input) {
       return "Use English letters and spaces only.";
     }
   }
-  if (input.name === "phone" && !/^[6-9][0-9]{9}$/.test(value)) {
-    return "Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.";
-  }
+  if (input.name === "phone") return getMobileNumberError(value);
   if (input.name === "message" && value.length > 1000) {
     return "Message must be 1 to 1000 characters.";
   }
@@ -265,8 +214,6 @@ function setupEnquiryValidation() {
 setupAuthFormValidation(registerForm, registerFeedback);
 setupAuthFormValidation(loginForm, loginFeedback);
 setupEnquiryValidation();
-registerForm.addEventListener("input", saveAuthDraft);
-loginForm.addEventListener("input", saveAuthDraft);
 
 document.querySelector("#header-login-link").addEventListener("click", (event) => {
   event.preventDefault();
@@ -283,7 +230,6 @@ registerTab.addEventListener("click", () => {
   loginTab.classList.remove("active");
   registerForm.hidden = false;
   loginForm.hidden = true;
-  saveAuthDraft();
 });
 
 loginTab.addEventListener("click", () => {
@@ -291,7 +237,6 @@ loginTab.addEventListener("click", () => {
   registerTab.classList.remove("active");
   loginForm.hidden = false;
   registerForm.hidden = true;
-  saveAuthDraft();
 });
 
 for (const toggle of document.querySelectorAll("[data-toggle-password]")) {
@@ -309,15 +254,21 @@ registerForm.addEventListener("submit", async (event) => {
   registerFeedback.textContent = "Creating account...";
   registerFeedback.className = "form-feedback";
   try {
-    await customerRequest("/api/customer/register", {
+    const result = await customerRequest("/api/customer/register", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
       body: new URLSearchParams(new FormData(registerForm))
     });
+    const registeredPhone = registerForm.elements.namedItem("phone").value;
     registerForm.reset();
     clearAuthFormValidation(registerForm);
-    clearAuthDraft();
-    setCustomerView(true);
+    loginForm.reset();
+    clearAuthFormValidation(loginForm);
+    loginForm.elements.namedItem("phone").value = registeredPhone;
+    registerFeedback.textContent = "";
+    loginTab.click();
+    loginFeedback.textContent = result.message;
+    loginFeedback.className = "form-feedback success-message";
   } catch (error) {
     registerFeedback.textContent = error.message;
     registerFeedback.className = "form-feedback error-message";
@@ -337,7 +288,6 @@ loginForm.addEventListener("submit", async (event) => {
     });
     loginForm.reset();
     clearAuthFormValidation(loginForm);
-    clearAuthDraft();
     setCustomerView(true);
   } catch (error) {
     loginFeedback.textContent = error.message;
@@ -356,7 +306,6 @@ logoutButton.addEventListener("click", async () => {
 async function checkCustomerSession() {
   try {
     const session = await customerRequest("/api/customer/session");
-    if (session.authenticated) clearAuthDraft();
     setCustomerView(session.authenticated);
   } catch {
     setCustomerView(false);
@@ -393,6 +342,5 @@ enquiryForm.addEventListener("submit", async (event) => {
   }
 });
 
-restoreAuthDraft();
 loadCustomerProducts();
 checkCustomerSession();

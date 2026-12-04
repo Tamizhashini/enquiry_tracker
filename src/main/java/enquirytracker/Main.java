@@ -193,8 +193,7 @@ public class Main {
                             "This mobile number is already registered. Please sign in instead.");
                 }
                 database.registerCustomer(name, phone, PasswordUtil.hash(password));
-                createCustomerSession(exchange);
-                sendJson(exchange, 201, "{\"message\":\"Account created. Welcome!\"}");
+                sendJson(exchange, 201, "{\"message\":\"Account created. Please sign in to continue.\"}");
             } finally {
                 java.util.Arrays.fill(password, '\0');
             }
