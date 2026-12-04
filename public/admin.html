@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f5ef">
+  <title>Enquiry desk | TTD Mobile Shop</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body class="admin-page">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/" aria-label="TTD Mobile Shop home">
+        <span class="brand-mark">TTD</span>
+        <span class="brand-copy"><strong>TTD Mobile Shop</strong><small>Enquiry administration</small></span>
+      </a>
+      <nav class="header-actions" aria-label="Administration navigation">
+        <button id="notification-button" class="header-nav-button notification-button" type="button" hidden><span>New enquiries</span><strong id="notification-count">0</strong></button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <button id="header-logout-button" class="header-nav-button header-signout" type="button" hidden>Logout</button>
+      </nav>
+    </div>
+  </header>
+  <main class="admin-main">
+    <section id="login-view" class="login-view auth-card" hidden>
+      <div class="auth-heading">
+        <span class="auth-icon" aria-hidden="true">&#9787;</span>
+        <p class="eyebrow">TTD Mobile Shop</p>
+        <h1>Admin Login</h1>
+        <p>Sign in to manage customer enquiries.</p>
+      </div>
+      <form id="login-form" class="auth-form login-form">
+        <label class="field"><span>Username</span><input name="username" autocomplete="username" placeholder="Enter username" required></label>
+        <label class="field"><span>Password</span><span class="password-field"><input name="password" type="password" autocomplete="current-password" placeholder="Enter password" required><button id="toggle-password" class="password-toggle" type="button" aria-label="Show password">Show</button></span></label>
+        <button class="button button-dark auth-submit" type="submit">Sign in</button>
+        <p id="login-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section id="dashboard-view" class="dashboard-view" hidden>
+      <div class="dashboard-heading">
+        <div><p class="eyebrow">TTD Mobile Shop / Staff</p><h1>Enquiries</h1><p id="result-summary" class="result-summary">Loading enquiries...</p></div>
+        <button id="logout-button" class="header-action header-signout" type="button"><span class="header-action-icon" aria-hidden="true">&#9211;</span><span>Logout</span></button>
+      </div>
+      <div class="stats-grid" aria-label="Enquiry summary">
+        <article class="stat-card"><span>All enquiries</span><strong id="stat-all">0</strong></article>
+        <article class="stat-card stat-new"><span>New</span><strong id="stat-new">0</strong></article>
+        <article class="stat-card stat-contacted"><span>Contacted</span><strong id="stat-contacted">0</strong></article>
+        <article class="stat-card stat-closed"><span>Closed</span><strong id="stat-closed">0</strong></article>
+      </div>
+      <div class="toolbar">
+        <label class="search-field"><span class="search-icon" aria-hidden="true">&#9906;</span><input id="search-input" type="search" placeholder="Search name or phone" autocomplete="off"><span class="sr-only">Search enquiries by name or phone</span></label>
+        <label class="status-filter"><span class="sr-only">Filter by status</span><select id="status-filter"><option value="">All statuses</option><option>New</option><option>Contacted</option><option>Closed</option></select></label>
+      </div>
+      <p id="dashboard-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+      <div class="table-wrap"><table class="enquiry-table"><thead><tr><th>Enquiry No.</th><th>Customer</th><th>Phone</th><th>Interested in</th><th>Message</th><th>Status</th><th>Received</th><th><span class="sr-only">Actions</span></th></tr></thead><tbody id="enquiry-rows"></tbody></table><div id="empty-state" class="empty-state" hidden>No enquiries found. Try another search.</div></div>
+      <div class="pagination"><span id="page-label"></span><div class="page-actions"><button id="previous-page" class="button button-outline" type="button">&#8592; Previous</button><button id="next-page" class="button button-outline" type="button">Next &#8594;</button></div></div>
+    </section>
+  </main>
+  <dialog id="edit-dialog" class="edit-dialog">
+    <form id="edit-form" class="edit-form">
+      <div class="dialog-heading"><div><p class="eyebrow">Edit record</p><h2>Update enquiry</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Close">&#10005;</button></div>
+      <input type="hidden" name="id">
+      <label class="field"><span>Name</span><input name="name" minlength="2" maxlength="100" pattern="[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ .'-]{1,99}" title="Enter a valid name using letters, spaces, apostrophes, hyphens, or dots" required></label>
+      <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[0-9]{10}" title="Enter exactly 10 digits without spaces or country code" required></label>
+      <label class="field"><span>Product interest</span><select name="product" required><option value="" selected disabled>Loading phones...</option></select></label>
+      <label class="field"><span>Message</span><textarea name="message" rows="4" maxlength="1000" required></textarea></label>
+      <label class="field"><span>Status</span><select name="status"><option>New</option><option>Contacted</option><option>Closed</option></select></label>
+      <div class="dialog-actions"><button class="button button-outline" id="cancel-edit" type="button">Cancel</button><button class="button button-dark" type="submit">Save changes</button></div>
+      <p id="edit-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+    </form>
+  </dialog>
+</body>
+</html>
