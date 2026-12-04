@@ -189,7 +189,8 @@ public class Main {
                             "Password must be 8+ characters with uppercase, lowercase, a digit, one of @ # $ % & *, and no spaces.");
                 }
                 if (database.customerExists(phone)) {
-                    throw new IllegalArgumentException("A customer account already exists with this mobile number.");
+                    throw new IllegalArgumentException(
+                            "This mobile number is already registered. Please sign in instead.");
                 }
                 database.registerCustomer(name, phone, PasswordUtil.hash(password));
                 createCustomerSession(exchange);
