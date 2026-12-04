@@ -26,7 +26,35 @@ public class Database {
         return DriverManager.getConnection(url, username, password);
     }
 
+    private void createDatabaseIfMissing() throws SQLException {
+        int schemeEnd = url.indexOf("://");
+        int databaseSeparator = schemeEnd < 0 ? -1 : url.indexOf('/', schemeEnd + 3);
+        if (databaseSeparator < 0) {
+            throw new SQLException("db.url must include a database name");
+        }
+
+        int querySeparator = url.indexOf('?', databaseSeparator);
+        String databaseName = url.substring(databaseSeparator + 1,
+                querySeparator < 0 ? url.length() : querySeparator);
+        if (!databaseName.matches("[A-Za-z0-9_]+")) {
+            throw new SQLException("Invalid database name in db.url");
+        }
+
+        String serverUrl = url.substring(0, databaseSeparator + 1);
+        if (querySeparator >= 0) {
+            serverUrl += url.substring(querySeparator);
+        }
+
+        try (Connection connection = DriverManager.getConnection(serverUrl, username, password);
+             Statement statement = connection.createStatement()) {
+            statement.execute("CREATE DATABASE IF NOT EXISTS `" + databaseName
+                    + "` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+        }
+    }
+
     public void initialize() throws SQLException {
+        createDatabaseIfMissing();
+
         String enquiries = "CREATE TABLE IF NOT EXISTS enquiries ("
                 + "id INT PRIMARY KEY AUTO_INCREMENT,"
                 + "name VARCHAR(100) NOT NULL,"

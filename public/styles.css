@@ -626,7 +626,10 @@ button.header-action {
 /* Reference-style customer contact card */
 .customer-page {
   min-height: 100vh;
-  background: #edf2e9;
+  background:
+    radial-gradient(ellipse at 12% 16%, rgb(36 92 73 / 7%), transparent 34rem),
+    radial-gradient(ellipse at 88% 84%, rgb(103 129 156 / 9%), transparent 38rem),
+    linear-gradient(135deg, #f8fafc 0%, #edf1f5 100%);
 }
 
 .customer-page .topbar {
@@ -647,7 +650,7 @@ button.header-action {
   max-width: none;
   min-height: calc(100vh - 78px - 64px);
   display: grid;
-  place-items: start center;
+  place-items: center;
   padding: 64px 20px 80px;
 }
 
@@ -1238,14 +1241,14 @@ button.header-action:hover {
 }
 
 .customer-page .topbar {
-  background: rgb(237 242 233 / 96%);
+  background: rgb(255 255 255 / 88%);
 }
 
 .customer-page .contact-page {
   min-height: calc(100vh - 80px);
-  padding: 52px 24px 72px;
+  padding: 24px 24px 40px;
   background:
-    radial-gradient(circle at 85% 12%, rgb(184 213 174 / 22%), transparent 22rem),
+    radial-gradient(circle at 85% 12%, rgb(120 145 165 / 12%), transparent 22rem),
     transparent;
 }
 
@@ -1294,6 +1297,28 @@ button.header-action:hover {
   border-radius: 5px;
 }
 
+.customer-page .brand-copy strong {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  line-height: 1.1;
+}
+
+.customer-page .brand-copy small {
+  font-size: 10px;
+  letter-spacing: .07em;
+}
+
+.customer-page .auth-card {
+  width: 100%;
+  max-width: 430px;
+  margin: 0 auto;
+  border-color: #e0e6ed;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 97%);
+  box-shadow: 0 24px 64px rgb(29 44 59 / 12%);
+}
+
 .contact-card .field-wide {
   grid-column: 1 / -1;
 }
@@ -1329,6 +1354,19 @@ button.header-action:hover {
     padding: 26px 20px;
   }
 
+  .customer-page .auth-card {
+    margin: 0 auto;
+    padding: 26px 20px;
+  }
+
+  .customer-page .brand-copy strong {
+    font-size: 20px;
+  }
+
+  .customer-page .brand-copy small {
+    font-size: 8px;
+  }
+
   .contact-card h1 {
     font-size: 24px;
   }
@@ -1345,5 +1383,87 @@ button.header-action:hover {
   .contact-card .consent-row,
   .submit-wide {
     grid-column: 1;
+  }
+}
+
+@media (max-height: 700px) {
+  .customer-page .contact-page {
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .customer-page .auth-card {
+    padding: 18px 20px;
+  }
+
+  .customer-page .auth-icon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .customer-page .auth-heading .eyebrow {
+    margin: 6px 0 3px;
+  }
+
+  .customer-page .auth-heading h1 {
+    margin-bottom: 4px;
+    font-size: 24px;
+  }
+
+  .customer-page .auth-heading > p:last-child {
+    margin-bottom: 10px;
+    font-size: 11px;
+  }
+
+  .customer-page .auth-tabs {
+    margin-bottom: 10px;
+  }
+
+  .customer-page .auth-tab {
+    height: 36px;
+  }
+
+  .customer-page .auth-form {
+    gap: 11px;
+  }
+
+  .customer-page .auth-form .field {
+    gap: 5px;
+  }
+
+  .customer-page .auth-form .field input {
+    height: 40px;
+  }
+
+  .customer-page .auth-submit {
+    min-height: 40px;
+    margin-top: 0;
+  }
+
+  .customer-page .form-feedback {
+    min-height: 12px;
+  }
+}
+
+.customer-page:has(#customer-auth-view:not([hidden])) {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.customer-page:has(#customer-auth-view:not([hidden])) .contact-page {
+  position: fixed;
+  inset: 80px 0 0;
+  min-height: 0;
+  margin: 0;
+  padding: 16px 24px;
+  overflow: hidden;
+}
+
+@media (max-width: 760px) {
+  .customer-page:has(#customer-auth-view:not([hidden])) .contact-page {
+    top: 72px;
+    padding-right: 14px;
+    padding-left: 14px;
   }
 }
