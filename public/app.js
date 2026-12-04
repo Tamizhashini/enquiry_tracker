@@ -66,8 +66,8 @@ function getAuthFieldError(input) {
     if (input.name === "phone") return "Enter your mobile number.";
     return "Enter your password.";
   }
-  if (input.name === "phone" && !/^[0-9]{10}$/.test(value)) {
-    return "Enter exactly 10 digits.";
+  if (input.name === "phone" && !/^[6-9][0-9]{9}$/.test(value)) {
+    return "Enter 10 digits starting with 6, 7, 8, or 9.";
   }
   if (input.name === "name") {
     if (value.length < 2) return "Enter at least 2 characters.";
@@ -298,8 +298,8 @@ enquiryForm.addEventListener("submit", async (event) => {
   if (!/^(?=.{2,100}$)[\p{L}\p{M}][\p{L}\p{M} .'-]*$/u.test(name)) {
     firstNameInput.setCustomValidity("Enter a valid name using letters and name punctuation.");
   }
-  if (!/^[0-9]{10}$/.test(phone)) {
-    phoneInput.setCustomValidity("Enter exactly 10 digits without spaces or a country code.");
+  if (!/^[6-9][0-9]{9}$/.test(phone)) {
+    phoneInput.setCustomValidity("Enter 10 digits starting with 6, 7, 8, or 9.");
   }
 
   if (!enquiryForm.reportValidity()) return;
