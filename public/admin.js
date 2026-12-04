@@ -6,16 +6,18 @@ const dashboardFeedback = document.querySelector("#dashboard-feedback");
 const rows = document.querySelector("#enquiry-rows");
 const searchInput = document.querySelector("#search-input");
 const statusFilter = document.querySelector("#status-filter");
-const editDialog = document.querySelector("#edit-dialog");
-const editForm = document.querySelector("#edit-form");
+const statusDialog = document.querySelector("#status-dialog");
+const statusForm = document.querySelector("#status-form");
+const statusFeedback = document.querySelector("#status-feedback");
 const notificationButton = document.querySelector("#notification-button");
 const notificationCount = document.querySelector("#notification-count");
-if (window.location.pathname === "/admin.html") {
+if (window.location.pathname === "/admin.html" || window.location.pathname === "/admin/") {
   window.history.replaceState(null, "", "/admin");
 }
 let currentPage = 1;
 let pageCount = 1;
 let searchTimer;
+let editingEnquiry = null;
 
 async function request(url, options = {}) {
   const response = await fetch(url, { credentials: "same-origin", ...options });
@@ -53,22 +55,7 @@ function getAdminFieldError(input) {
   const value = input.value;
   if (input.type === "password" ? value.length === 0 : !value.trim()) {
     if (input.name === "username") return "Enter your username.";
-    if (input.name === "password") return "Enter your password.";
-    if (input.name === "name") return "Enter a name.";
-    if (input.name === "phone") return "Enter a mobile number.";
-    if (input.name === "product") return "Choose a phone.";
-    return "Enter a message.";
-  }
-  if (input.name === "name") {
-    if (value.length < input.minLength) return `Enter at least ${input.minLength} characters.`;
-    if (!/^[A-Za-z ]*[A-Za-z][A-Za-z ]*$/.test(value)) {
-      return "Use English letters and spaces only.";
-    }
-  }
-  if (input.name === "phone") {
-    if (!/^[0-9]+$/.test(value)) return "Enter digits only; no spaces or special characters.";
-    if (value.length !== 10) return "Enter a 10-digit mobile number.";
-    if (!/^[6-9]/.test(value)) return "Mobile number must start with 6, 7, 8, or 9.";
+    return "Enter your password.";
   }
   return "";
 }
@@ -92,14 +79,6 @@ function validateAdminForm(form) {
   return firstInvalid === null;
 }
 
-function clearAdminFormValidation(form) {
-  for (const input of form.querySelectorAll("input[required], select[required], textarea[required]")) {
-    input.removeAttribute("aria-invalid");
-    delete input.dataset.validationShown;
-    input.closest(".field").querySelector(".field-error").textContent = "";
-  }
-}
-
 function setupAdminFormValidation(form, feedback) {
   for (const input of form.querySelectorAll("input[required], select[required], textarea[required]")) {
     input.addEventListener("blur", () => updateAdminFieldError(input));
@@ -114,22 +93,6 @@ function setupAdminFormValidation(form, feedback) {
 }
 
 setupAdminFormValidation(loginForm, loginFeedback);
-setupAdminFormValidation(editForm, document.querySelector("#edit-feedback"));
-
-async function loadAdminProducts() {
-  try {
-    const response = await fetch("/api/products", { credentials: "same-origin" });
-    if (!response.ok) throw new Error("Could not load phones.");
-    const products = await response.json();
-    const select = editForm.elements.namedItem("product");
-    select.replaceChildren();
-    for (const product of products) {
-      select.append(new Option(product, product));
-    }
-  } catch (error) {
-    setFeedback(document.querySelector("#edit-feedback"), error.message, "error-message");
-  }
-}
 
 async function checkSession() {
   try {
@@ -178,7 +141,6 @@ async function logout() {
   }
 }
 
-document.querySelector("#logout-button").addEventListener("click", logout);
 headerLogoutButton.addEventListener("click", logout);
 
 searchInput.addEventListener("input", () => {
@@ -266,12 +228,9 @@ async function loadEnquiries() {
       const editButton = document.createElement("button");
       editButton.className = "text-button";
       editButton.textContent = "Edit";
-      editButton.addEventListener("click", () => openEdit(enquiry));
-      const deleteButton = document.createElement("button");
-      deleteButton.className = "text-button text-danger";
-      deleteButton.textContent = "Delete";
-      deleteButton.addEventListener("click", () => deleteEnquiry(enquiry));
-      actions.append(editButton, deleteButton);
+      editButton.setAttribute("aria-label", `Edit status for enquiry ENQ-${String(enquiry.id).padStart(4, "0")}`);
+      editButton.addEventListener("click", () => openStatusDialog(enquiry));
+      actions.append(editButton);
       row.append(actions);
       rows.append(row);
     }
@@ -280,66 +239,41 @@ async function loadEnquiries() {
   }
 }
 
-async function updateStatus(id, select) {
-  select.disabled = true;
+function openStatusDialog(enquiry) {
+  editingEnquiry = enquiry;
+  statusForm.elements.namedItem("status").value = enquiry.status;
+  document.querySelector("#status-dialog-title").textContent =
+    `Edit status for ENQ-${String(enquiry.id).padStart(4, "0")}`;
+  setFeedback(statusFeedback, "");
+  statusDialog.showModal();
+}
+
+document.querySelector("#cancel-status").addEventListener("click", () => statusDialog.close());
+statusDialog.addEventListener("close", () => {
+  editingEnquiry = null;
+});
+
+statusForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!editingEnquiry) return;
+  const submitButton = statusForm.querySelector("button[type='submit']");
+  submitButton.disabled = true;
   try {
-    await request(`/api/admin/enquiries/${id}/status`, {
+    await request(`/api/admin/enquiries/${editingEnquiry.id}/status`, {
       method: "PUT",
       headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-      body: new URLSearchParams({ status: select.value })
+      body: new URLSearchParams({ status: statusForm.elements.namedItem("status").value })
     });
-    select.className = `status-select status-${select.value.toLowerCase()}`;
+    statusDialog.close();
+    loadEnquiries();
     setFeedback(dashboardFeedback, "Status updated.", "success-message");
   } catch (error) {
-    setFeedback(dashboardFeedback, error.message, "error-message");
-    loadEnquiries();
+    setFeedback(statusFeedback, error.message, "error-message");
   } finally {
-    select.disabled = false;
-  }
-}
-
-function openEdit(enquiry) {
-  for (const [key, value] of Object.entries(enquiry)) {
-    if (editForm.elements.namedItem(key)) editForm.elements.namedItem(key).value = value;
-  }
-  clearAdminFormValidation(editForm);
-  setFeedback(document.querySelector("#edit-feedback"), "");
-  editDialog.showModal();
-}
-
-editForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!validateAdminForm(editForm)) return;
-  const id = editForm.elements.namedItem("id").value;
-  const formData = new FormData(editForm);
-  formData.delete("id");
-  try {
-    await request(`/api/admin/enquiries/${id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
-      body: new URLSearchParams(formData)
-    });
-    editDialog.close();
-    setFeedback(dashboardFeedback, "Enquiry updated.", "success-message");
-    loadEnquiries();
-  } catch (error) {
-    setFeedback(document.querySelector("#edit-feedback"), error.message, "error-message");
+    submitButton.disabled = false;
   }
 });
 
-async function deleteEnquiry(enquiry) {
-  if (!window.confirm(`Delete the enquiry from ${enquiry.name}? This cannot be undone.`)) return;
-  try {
-    await request(`/api/admin/enquiries/${enquiry.id}`, { method: "DELETE" });
-    setFeedback(dashboardFeedback, "Enquiry deleted.", "success-message");
-    loadEnquiries();
-  } catch (error) {
-    setFeedback(dashboardFeedback, error.message, "error-message");
-  }
-}
-
-document.querySelector("#close-dialog").addEventListener("click", () => editDialog.close());
-document.querySelector("#cancel-edit").addEventListener("click", () => editDialog.close());
 notificationButton.addEventListener("click", () => {
   statusFilter.value = "New";
   currentPage = 1;
@@ -348,5 +282,4 @@ notificationButton.addEventListener("click", () => {
 setInterval(() => {
   if (!dashboardView.hidden) loadEnquiries();
 }, 15000);
-loadAdminProducts();
 checkSession();

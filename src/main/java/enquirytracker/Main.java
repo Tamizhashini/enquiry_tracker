@@ -133,7 +133,7 @@ public class Main {
                     return;
                 }
                 Map<String, String> form = readForm(exchange);
-                validateEnquiry(form, false);
+                validateEnquiry(form);
                 database.createEnquiry(form.get("name").trim(), form.get("phone").trim(),
                         form.get("product").trim(), form.get("message").trim());
                 sendJson(exchange, 201, "{\"message\":\"Your enquiry was sent.\"}");
@@ -316,32 +316,14 @@ public class Main {
             if (statusOnly) suffix = suffix.substring(0, suffix.length() - "/status".length());
             int id = parsePositiveInt(suffix, "enquiry id");
 
-            if (method.equals("DELETE") && !statusOnly) {
-                if (!database.deleteEnquiry(id)) {
-                    sendJson(exchange, 404, "{\"error\":\"Enquiry not found.\"}");
-                } else {
-                    sendJson(exchange, 200, "{\"message\":\"Enquiry deleted.\"}");
-                }
-                return;
-            }
-            if (method.equals("PUT")) {
+            if (method.equals("PUT") && statusOnly) {
                 Map<String, String> form = readForm(exchange);
-                if (statusOnly) {
-                    String status = form.getOrDefault("status", "");
-                    validateStatus(status);
-                    if (!database.updateStatus(id, status)) {
-                        sendJson(exchange, 404, "{\"error\":\"Enquiry not found.\"}");
-                    } else {
-                        sendJson(exchange, 200, "{\"message\":\"Status updated.\"}");
-                    }
-                    return;
-                }
-                validateEnquiry(form, true);
-                if (!database.updateEnquiry(id, form.get("name").trim(), form.get("phone").trim(),
-                        form.get("product").trim(), form.get("message").trim(), form.get("status"))) {
+                String status = form.getOrDefault("status", "");
+                validateStatus(status);
+                if (!database.updateStatus(id, status)) {
                     sendJson(exchange, 404, "{\"error\":\"Enquiry not found.\"}");
                 } else {
-                    sendJson(exchange, 200, "{\"message\":\"Enquiry updated.\"}");
+                    sendJson(exchange, 200, "{\"message\":\"Status updated.\"}");
                 }
                 return;
             }
@@ -379,7 +361,7 @@ public class Main {
         }
     }
 
-    private void validateEnquiry(Map<String, String> form, boolean includeStatus) throws java.sql.SQLException {
+    private void validateEnquiry(Map<String, String> form) throws java.sql.SQLException {
         String name = form.getOrDefault("name", "");
         String phone = form.getOrDefault("phone", "");
         String product = form.getOrDefault("product", "").trim();
@@ -391,8 +373,9 @@ public class Main {
             throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
         }
         if (!database.mobileProductExists(product)) throw new IllegalArgumentException("Choose a product from the list.");
-        if (message.isEmpty() || message.length() > 1000) throw new IllegalArgumentException("Message must be 1 to 1000 characters.");
-        if (includeStatus) validateStatus(form.getOrDefault("status", ""));
+        if (message.length() < 10 || message.length() > 1000) {
+            throw new IllegalArgumentException("Enquiry details must be 10 to 1000 characters.");
+        }
     }
 
     private static void validateStatus(String status) {
@@ -454,6 +437,9 @@ public class Main {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             String requestPath = exchange.getRequestURI().getPath();
+            if (requestPath.length() > 1 && requestPath.endsWith("/")) {
+                requestPath = requestPath.substring(0, requestPath.length() - 1);
+            }
             if (requestPath.equals("/") || requestPath.equals("/register")
                     || requestPath.equals("/login") || requestPath.equals("/enquiry")) {
                 requestPath = "/index.html";

@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f2f5ef">
   <title>Enquiry desk | TTD Mobile Shop</title>
-  <link rel="stylesheet" href="/styles.css">
-  <script src="/admin.js?v=20261204-1" defer></script>
+  <link rel="stylesheet" href="/styles.css?v=20261204-11">
+  <script src="/admin.js?v=20261204-7" defer></script>
 </head>
 <body class="admin-page">
   <header class="topbar">
@@ -18,15 +18,13 @@
       <nav class="header-actions" aria-label="Administration navigation">
         <button id="notification-button" class="header-nav-button notification-button" type="button" hidden><span>New enquiries</span><strong id="notification-count">0</strong></button>
         <span class="header-divider" aria-hidden="true"></span>
-        <button id="header-logout-button" class="header-nav-button header-signout" type="button" hidden>Logout</button>
+        <button id="header-logout-button" class="header-nav-button header-action header-signout" type="button" hidden><span class="header-action-icon" aria-hidden="true">&#9211;</span><span>Logout</span></button>
       </nav>
     </div>
   </header>
   <main class="admin-main">
     <section id="login-view" class="login-view auth-card" hidden>
       <div class="auth-heading">
-        <span class="auth-icon" aria-hidden="true">&#9787;</span>
-        <p class="eyebrow">TTD Mobile Shop</p>
         <h1>Admin Login</h1>
         <p>Sign in to manage customer enquiries.</p>
       </div>
@@ -40,7 +38,6 @@
     <section id="dashboard-view" class="dashboard-view" hidden>
       <div class="dashboard-heading">
         <div><p class="eyebrow">TTD Mobile Shop / Staff</p><h1>Enquiries</h1><p id="result-summary" class="result-summary">Loading enquiries...</p></div>
-        <button id="logout-button" class="header-action header-signout" type="button"><span class="header-action-icon" aria-hidden="true">&#9211;</span><span>Logout</span></button>
       </div>
       <div class="stats-grid" aria-label="Enquiry summary">
         <article class="stat-card"><span>All enquiries</span><strong id="stat-all">0</strong></article>
@@ -57,17 +54,15 @@
       <div class="pagination"><span id="page-label"></span><div class="page-actions"><button id="previous-page" class="button button-outline" type="button">&#8592; Previous</button><button id="next-page" class="button button-outline" type="button">Next &#8594;</button></div></div>
     </section>
   </main>
-  <dialog id="edit-dialog" class="edit-dialog">
-    <form id="edit-form" class="edit-form" novalidate>
-      <div class="dialog-heading"><div><p class="eyebrow">Edit record</p><h2>Update enquiry</h2></div><button id="close-dialog" class="icon-button" type="button" aria-label="Close">&#10005;</button></div>
-      <input type="hidden" name="id">
-      <label class="field"><span>Name</span><input name="name" minlength="2" maxlength="100" pattern="[A-Za-z ]*[A-Za-z][A-Za-z ]*" title="Use English letters and spaces only." aria-describedby="edit-name-error" required><small id="edit-name-error" class="field-error" aria-live="polite"></small></label>
-      <label class="field"><span>Mobile number</span><input name="phone" type="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." aria-describedby="edit-phone-error" required><small id="edit-phone-error" class="field-error" aria-live="polite"></small></label>
-      <label class="field"><span>Product interest</span><select name="product" aria-describedby="edit-product-error" required><option value="" selected disabled>Loading phones...</option></select><small id="edit-product-error" class="field-error" aria-live="polite"></small></label>
-      <label class="field"><span>Message</span><textarea name="message" rows="4" maxlength="1000" aria-describedby="edit-message-error" required></textarea><small id="edit-message-error" class="field-error" aria-live="polite"></small></label>
-      <label class="field"><span>Status</span><select name="status"><option>New</option><option>Contacted</option><option>Closed</option></select></label>
-      <div class="dialog-actions"><button class="button button-outline" id="cancel-edit" type="button">Cancel</button><button class="button button-dark" type="submit">Save changes</button></div>
-      <p id="edit-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+  <dialog id="status-dialog" class="status-dialog" aria-labelledby="status-dialog-title">
+    <form id="status-form" class="status-form">
+      <div class="status-dialog-heading">
+        <p class="eyebrow">Update enquiry status</p>
+        <h2 id="status-dialog-title">Edit status</h2>
+      </div>
+      <label class="field"><span>Status</span><select name="status" required><option>New</option><option>Contacted</option><option>Closed</option></select></label>
+      <div class="dialog-actions"><button id="cancel-status" class="button button-outline" type="button">Cancel</button><button class="button button-dark" type="submit">Save status</button></div>
+      <p id="status-feedback" class="form-feedback" role="status" aria-live="polite"></p>
     </form>
   </dialog>
 </body>

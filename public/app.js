@@ -186,7 +186,7 @@ function getEnquiryFieldError(input) {
     if (input.name === "lastName") return "Enter your last name.";
     if (input.name === "phone") return "Enter your mobile number.";
     if (input.name === "product") return "Choose a phone.";
-    return "Enter a message.";
+    return "Enter enquiry details.";
   }
   if (input.name === "firstName" || input.name === "lastName") {
     if (value.length < input.minLength) return `Enter at least ${input.minLength} characters.`;
@@ -195,8 +195,9 @@ function getEnquiryFieldError(input) {
     }
   }
   if (input.name === "phone") return getMobileNumberError(value);
-  if (input.name === "message" && value.length > 1000) {
-    return "Message must be 1 to 1000 characters.";
+  if (input.name === "message") {
+    if (value.trim().length < 10) return "Enter at least 10 characters.";
+    if (value.length > 1000) return "Enquiry details must be 1000 characters or fewer.";
   }
   return "";
 }

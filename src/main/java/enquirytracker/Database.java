@@ -266,43 +266,11 @@ public class Database {
         return totals;
     }
 
-    public Enquiry findEnquiry(int id) throws SQLException {
-        String sql = "SELECT id, name, phone, product, message, status, created_at FROM enquiries WHERE id = ?";
-        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setInt(1, id);
-            try (ResultSet result = statement.executeQuery()) {
-                return result.next() ? readEnquiry(result) : null;
-            }
-        }
-    }
-
-    public boolean updateEnquiry(int id, String name, String phone, String product,
-                                 String message, String status) throws SQLException {
-        String sql = "UPDATE enquiries SET name=?, phone=?, product=?, message=?, status=? WHERE id=?";
-        try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setString(1, name);
-            statement.setString(2, phone);
-            statement.setString(3, product);
-            statement.setString(4, message);
-            statement.setString(5, status);
-            statement.setInt(6, id);
-            return statement.executeUpdate() > 0;
-        }
-    }
-
     public boolean updateStatus(int id, String status) throws SQLException {
         String sql = "UPDATE enquiries SET status=? WHERE id=?";
         try (Connection connection = connect(); PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, status);
             statement.setInt(2, id);
-            return statement.executeUpdate() > 0;
-        }
-    }
-
-    public boolean deleteEnquiry(int id) throws SQLException {
-        try (Connection connection = connect(); PreparedStatement statement =
-                connection.prepareStatement("DELETE FROM enquiries WHERE id = ?")) {
-            statement.setInt(1, id);
             return statement.executeUpdate() > 0;
         }
     }
