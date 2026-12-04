@@ -93,7 +93,7 @@ function updateAuthFieldError(input) {
 }
 
 function setInlineFieldError(input, message) {
-  const field = input.closest(".field, .consent-field");
+  const field = input.closest(".field");
   const error = field.querySelector(".field-error");
   if (message) input.setAttribute("aria-invalid", "true");
   else input.removeAttribute("aria-invalid");
@@ -190,9 +190,6 @@ function clearAuthDraft() {
 
 function getEnquiryFieldError(input) {
   const value = input.value;
-  if (input.type === "checkbox") {
-    return input.checked ? "" : "Please consent to being contacted.";
-  }
   if (!value.trim()) {
     if (input.name === "firstName") return "Enter your first name.";
     if (input.name === "lastName") return "Enter your last name.";
@@ -241,7 +238,7 @@ function clearEnquiryFormValidation() {
   for (const input of enquiryForm.querySelectorAll("input[required], select[required], textarea[required]")) {
     input.removeAttribute("aria-invalid");
     delete input.dataset.validationShown;
-    input.closest(".field, .consent-field").querySelector(".field-error").textContent = "";
+    input.closest(".field").querySelector(".field-error").textContent = "";
   }
 }
 

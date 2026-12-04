@@ -392,9 +392,6 @@ public class Main {
         }
         if (!database.mobileProductExists(product)) throw new IllegalArgumentException("Choose a product from the list.");
         if (message.isEmpty() || message.length() > 1000) throw new IllegalArgumentException("Message must be 1 to 1000 characters.");
-        if (!includeStatus && !"on".equals(form.getOrDefault("consent", ""))) {
-            throw new IllegalArgumentException("Consent is required.");
-        }
         if (includeStatus) validateStatus(form.getOrDefault("status", ""));
     }
 

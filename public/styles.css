@@ -196,13 +196,6 @@ h1, h2, p { margin-top: 0; }
   font-size: 10px;
 }
 
-.consent-row {
-  align-self: end;
-  min-height: 46px;
-  margin: 0;
-  font-size: 12px;
-}
-
 .submit-wide {
   height: 46px;
   min-height: 46px;
@@ -691,8 +684,7 @@ button.header-action {
 }
 
 .contact-card .field > span,
-.contact-card .field small,
-.contact-card .consent-row {
+.contact-card .field small {
   font-size: 11px;
 }
 
@@ -727,20 +719,6 @@ button.header-action {
 .contact-card .message-counter {
   margin-top: -1px;
   text-align: right;
-}
-
-.consent-row {
-  min-height: 28px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #52615a;
-}
-
-.consent-row input {
-  width: 14px;
-  height: 14px;
-  accent-color: #147b67;
 }
 
 .submit-wide {
@@ -1323,13 +1301,8 @@ button.header-action:hover {
   grid-column: 1 / -1;
 }
 
-.consent-row {
-  min-height: 46px;
-  align-self: end;
-  font-size: 12px;
-}
-
 .submit-wide {
+  grid-column: 1 / -1;
   height: 46px;
   min-height: 46px;
   border-radius: 5px;
@@ -1380,7 +1353,6 @@ button.header-action:hover {
   }
 
   .contact-card .field-wide,
-  .contact-card .consent-row,
   .submit-wide {
     grid-column: 1;
   }
@@ -1487,28 +1459,18 @@ button.header-action:hover {
   line-height: 1.35;
 }
 
-.customer-page .enquiry-form input[aria-invalid="true"]:not([type="checkbox"]),
+.customer-page .enquiry-form input[aria-invalid="true"],
 .customer-page .enquiry-form select[aria-invalid="true"],
 .customer-page .enquiry-form textarea[aria-invalid="true"] {
   border-color: #b44b40;
   box-shadow: 0 0 0 2px rgb(180 75 64 / 10%);
 }
 
-.consent-field {
-  display: grid;
-  align-content: center;
-  gap: 5px;
-  min-width: 0;
-}
-
-.consent-field .field-error:not(:empty) {
-  display: block;
-  color: #a63e2e;
-  font-size: 11px;
-  line-height: 1.35;
-}
-
-.consent-row input[aria-invalid="true"] {
-  outline: 2px solid rgb(180 75 64 / 35%);
-  outline-offset: 2px;
+.contact-card .form-feedback.success-message {
+  padding: 10px 12px;
+  border: 1px solid #b8dfc7;
+  border-radius: 5px;
+  background: #eaf6ef;
+  color: #0f6857;
+  font-weight: 700;
 }
