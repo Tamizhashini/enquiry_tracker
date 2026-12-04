@@ -75,11 +75,14 @@ function getAuthFieldError(input) {
       return "Use English letters only, with single spaces between name parts. No leading or trailing spaces.";
     }
   }
-  if (input.type === "password" && input.minLength > 0 && value.length < input.minLength) {
-    return `Use at least ${input.minLength} characters.`;
-  }
-  if (input.type === "password" && input.minLength > 0 && !/[^\p{L}\p{N}\s]/u.test(value)) {
-    return "Include at least one special character, such as !, @ or #.";
+  if (input.type === "password" && input.minLength > 0
+      && (value.length < input.minLength
+        || !/[A-Z]/.test(value)
+        || !/[a-z]/.test(value)
+        || !/[0-9]/.test(value)
+        || !/[@#$%&*]/.test(value)
+        || /\s/.test(value))) {
+    return "Use 8+ characters with uppercase, lowercase, a number, one of @ # $ % & *, and no spaces.";
   }
   return "";
 }

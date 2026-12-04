@@ -184,8 +184,9 @@ public class Main {
                 if (password.length < 8) {
                     throw new IllegalArgumentException("Password must be at least 8 characters.");
                 }
-                if (!hasSpecialCharacter(password)) {
-                    throw new IllegalArgumentException("Password must include at least one special character.");
+                if (!hasRequiredPasswordCharacters(password)) {
+                    throw new IllegalArgumentException(
+                            "Password must be 8+ characters with uppercase, lowercase, a digit, one of @ # $ % & *, and no spaces.");
                 }
                 if (database.customerExists(phone)) {
                     throw new IllegalArgumentException("A customer account already exists with this mobile number.");
@@ -198,13 +199,19 @@ public class Main {
             }
         }
 
-        private boolean hasSpecialCharacter(char[] password) {
+        private boolean hasRequiredPasswordCharacters(char[] password) {
+            boolean hasUppercase = false;
+            boolean hasLowercase = false;
+            boolean hasDigit = false;
+            boolean hasAllowedSpecialCharacter = false;
             for (char character : password) {
-                if (!Character.isLetterOrDigit(character) && !Character.isWhitespace(character)) {
-                    return true;
-                }
+                if (Character.isWhitespace(character) || Character.isSpaceChar(character)) return false;
+                if (character >= 'A' && character <= 'Z') hasUppercase = true;
+                if (character >= 'a' && character <= 'z') hasLowercase = true;
+                if (character >= '0' && character <= '9') hasDigit = true;
+                if ("@#$%&*".indexOf(character) >= 0) hasAllowedSpecialCharacter = true;
             }
-            return false;
+            return hasUppercase && hasLowercase && hasDigit && hasAllowedSpecialCharacter;
         }
 
         private void customerLogin(HttpExchange exchange) throws Exception {
