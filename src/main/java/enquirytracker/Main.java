@@ -178,7 +178,7 @@ public class Main {
                     throw new IllegalArgumentException("Enter a valid name.");
                 }
                 if (!phone.matches("[6-9][0-9]{9}")) {
-                    throw new IllegalArgumentException("Enter 10 digits starting with 6, 7, 8, or 9.");
+                    throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
                 }
                 if (password.length < 8) {
                     throw new IllegalArgumentException("Password must be at least 8 characters.");
@@ -212,7 +212,7 @@ public class Main {
             char[] password = form.getOrDefault("password", "").toCharArray();
             try {
                 if (!phone.matches("[6-9][0-9]{9}")) {
-                    throw new IllegalArgumentException("Enter 10 digits starting with 6, 7, 8, or 9.");
+                    throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
                 }
                 String name = database.authenticateCustomer(phone, password);
                 if (name == null) {
@@ -380,7 +380,7 @@ public class Main {
             throw new IllegalArgumentException("Enter a valid name using 2 to 100 letters and name punctuation.");
         }
         if (!phone.matches("[6-9][0-9]{9}")) {
-            throw new IllegalArgumentException("Enter 10 digits starting with 6, 7, 8, or 9.");
+            throw new IllegalArgumentException("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
         }
         if (!database.mobileProductExists(product)) throw new IllegalArgumentException("Choose a product from the list.");
         if (message.isEmpty() || message.length() > 1000) throw new IllegalArgumentException("Message must be 1 to 1000 characters.");

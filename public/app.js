@@ -67,7 +67,7 @@ function getAuthFieldError(input) {
     return "Enter your password.";
   }
   if (input.name === "phone" && !/^[6-9][0-9]{9}$/.test(value)) {
-    return "Enter 10 digits starting with 6, 7, 8, or 9.";
+    return "Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.";
   }
   if (input.name === "name") {
     if (value.length < 2) return "Enter at least 2 characters.";
@@ -299,7 +299,7 @@ enquiryForm.addEventListener("submit", async (event) => {
     firstNameInput.setCustomValidity("Enter a valid name using letters and name punctuation.");
   }
   if (!/^[6-9][0-9]{9}$/.test(phone)) {
-    phoneInput.setCustomValidity("Enter 10 digits starting with 6, 7, 8, or 9.");
+    phoneInput.setCustomValidity("Use 10 digits only, starting with 6-9. No letters, spaces, or special characters.");
   }
 
   if (!enquiryForm.reportValidity()) return;
