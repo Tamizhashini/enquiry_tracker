@@ -454,7 +454,12 @@ public class Main {
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             String requestPath = exchange.getRequestURI().getPath();
-            if (requestPath.equals("/")) requestPath = "/index.html";
+            if (requestPath.equals("/") || requestPath.equals("/register")
+                    || requestPath.equals("/login") || requestPath.equals("/enquiry")) {
+                requestPath = "/index.html";
+            } else if (requestPath.equals("/admin")) {
+                requestPath = "/admin.html";
+            }
             Path file = publicDirectory.resolve(requestPath.substring(1)).normalize();
             if (!file.startsWith(publicDirectory) || !Files.isRegularFile(file)) {
                 send(exchange, 404, "text/plain; charset=utf-8", "Not found");
@@ -468,6 +473,7 @@ public class Main {
             byte[] bytes = Files.readAllBytes(file);
             exchange.getResponseHeaders().set("Content-Type", contentType);
             exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+            exchange.getResponseHeaders().set("Cache-Control", "no-store");
             exchange.sendResponseHeaders(200, bytes.length);
             try (var output = exchange.getResponseBody()) {
                 output.write(bytes);

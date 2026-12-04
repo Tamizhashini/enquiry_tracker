@@ -7,7 +7,7 @@
   <title>Enquire about a phone | TTD Mobile</title>
   <link rel="preconnect" href="https://images.unsplash.com">
   <link rel="stylesheet" href="/styles.css">
-  <script src="/app.js" defer></script>
+  <script src="/app.js?v=20261204-2" defer></script>
 </head>
 <body class="customer-page">
   <header class="topbar">
@@ -17,8 +17,8 @@
         <span class="brand-copy"><strong>TTD Mobile</strong><small>Smartphones &amp; accessories</small></span>
       </a>
       <nav class="header-actions reference-nav" aria-label="Account navigation">
-        <a id="header-login-link" class="header-nav-link" href="#customer-auth-view" data-auth-mode="login">Log in</a>
-        <a id="header-signup-link" class="header-nav-link" href="#customer-auth-view" data-auth-mode="register">Sign up</a>
+        <a id="header-login-link" class="header-nav-link" href="/login">Log in</a>
+        <a id="header-signup-link" class="header-nav-link" href="/register">Sign up</a>
       </nav>
     </div>
   </header>
@@ -32,16 +32,16 @@
         <button id="register-tab" class="auth-tab active" type="button" role="tab" aria-controls="customer-register-form">Register</button>
         <button id="login-tab" class="auth-tab" type="button" role="tab" aria-controls="customer-login-form">Sign in</button>
       </div>
-      <form id="customer-register-form" class="auth-form" novalidate>
-        <label class="field"><span>Full Name *</span><input id="register-name" name="name" autocomplete="name" minlength="2" maxlength="100" pattern="[A-Za-z ]*[A-Za-z][A-Za-z ]*" title="Use English letters and spaces only." placeholder="Enter your full name" aria-describedby="register-name-error" required><small id="register-name-error" class="field-error" aria-live="polite"></small></label>
-        <label class="field"><span>Mobile Number *</span><input id="register-phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." placeholder="9876543210" aria-describedby="register-phone-error" required><small id="register-phone-error" class="field-error" aria-live="polite"></small></label>
-        <label class="field"><span>Password *</span><span class="password-field"><input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" title="Use 8+ characters with uppercase, lowercase, a number, one of @ # $ % &amp; *, and no spaces." aria-describedby="register-password-error" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span><small id="register-password-error" class="field-error" aria-live="polite"></small></label>
+      <form id="customer-register-form" class="auth-form" autocomplete="off" novalidate>
+        <label class="field"><span>Full Name *</span><input id="register-name" name="name" autocomplete="off" readonly minlength="2" maxlength="100" pattern="[A-Za-z ]*[A-Za-z][A-Za-z ]*" title="Use English letters and spaces only." placeholder="Enter your full name" aria-describedby="register-name-error" required><small id="register-name-error" class="field-error" aria-live="polite"></small></label>
+        <label class="field"><span>Mobile Number *</span><input id="register-phone" name="phone" type="tel" autocomplete="off" readonly inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." placeholder="9876543210" aria-describedby="register-phone-error" required><small id="register-phone-error" class="field-error" aria-live="polite"></small></label>
+        <label class="field"><span>Password *</span><span class="password-field"><input id="register-password" name="password" type="password" autocomplete="off" readonly minlength="8" title="Use 8+ characters with uppercase, lowercase, a number, one of @ # $ % &amp; *, and no spaces." aria-describedby="register-password-error" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span><small id="register-password-error" class="field-error" aria-live="polite"></small></label>
         <button class="button button-dark auth-submit" type="submit">Create account</button>
         <p id="register-feedback" class="form-feedback" role="status" aria-live="polite"></p>
       </form>
-      <form id="customer-login-form" class="auth-form" novalidate hidden>
-        <label class="field"><span>Mobile Number *</span><input id="login-phone" name="phone" type="tel" autocomplete="tel" inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." placeholder="9876543210" aria-describedby="login-phone-error" required><small id="login-phone-error" class="field-error" aria-live="polite"></small></label>
-        <label class="field"><span>Password *</span><span class="password-field"><input id="login-password" name="password" type="password" autocomplete="current-password" aria-describedby="login-password-error" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span><small id="login-password-error" class="field-error" aria-live="polite"></small></label>
+      <form id="customer-login-form" class="auth-form" autocomplete="off" novalidate hidden>
+        <label class="field"><span>Mobile Number *</span><input id="login-phone" name="phone" type="tel" autocomplete="off" readonly inputmode="numeric" minlength="10" maxlength="10" pattern="[6-9][0-9]{9}" title="Use 10 digits only, starting with 6-9. No letters, spaces, or special characters." placeholder="9876543210" aria-describedby="login-phone-error" required><small id="login-phone-error" class="field-error" aria-live="polite"></small></label>
+        <label class="field"><span>Password *</span><span class="password-field"><input id="login-password" name="password" type="password" autocomplete="off" readonly aria-describedby="login-password-error" required><button class="password-toggle" type="button" data-toggle-password aria-label="Show password">Show</button></span><small id="login-password-error" class="field-error" aria-live="polite"></small></label>
         <button class="button button-dark auth-submit" type="submit">Sign in</button>
         <p id="customer-login-feedback" class="form-feedback" role="status" aria-live="polite"></p>
       </form>

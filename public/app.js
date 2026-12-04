@@ -12,12 +12,8 @@ const formFeedback = document.querySelector("#form-feedback");
 const firstNameInput = document.querySelector("#first-name");
 const lastNameInput = document.querySelector("#last-name");
 const fullNameInput = document.querySelector("#full-name");
-
-try {
-  sessionStorage.removeItem("enquiry-tracker-auth-draft");
-} catch (error) {
-  console.error("Could not clear previously saved form details.", error);
-}
+let initialRootRoute = window.location.pathname === "/";
+if (initialRootRoute) window.history.replaceState(null, "", "/register");
 
 document.querySelector("#year").textContent = new Date().getFullYear();
 
@@ -55,10 +51,37 @@ function setCustomerView(signedIn) {
   document.querySelector("#header-signup-link").hidden = signedIn;
 }
 
-function showAuthTab(mode) {
+function selectAuthTab(mode) {
+  const registering = mode === "register";
+  registerTab.classList.toggle("active", registering);
+  loginTab.classList.toggle("active", !registering);
+  registerForm.hidden = !registering;
+  loginForm.hidden = registering;
+}
+
+function renderCustomerRoute() {
+  const route = window.location.pathname;
+  if (route === "/enquiry") {
+    authView.hidden = true;
+    formView.hidden = true;
+    document.querySelector("#header-login-link").hidden = true;
+    document.querySelector("#header-signup-link").hidden = true;
+    return;
+  }
   setCustomerView(false);
-  if (mode === "register") registerTab.click();
-  else loginTab.click();
+  selectAuthTab(route === "/login" ? "login" : "register");
+}
+
+function navigateCustomerRoute(route, replace = false) {
+  if (window.location.pathname !== route) {
+    const updateHistory = replace ? "replaceState" : "pushState";
+    window.history[updateHistory](null, "", route);
+  }
+  renderCustomerRoute();
+}
+
+function showAuthTab(mode) {
+  navigateCustomerRoute(mode === "register" ? "/register" : "/login");
   authView.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
@@ -128,8 +151,25 @@ function clearAuthFormValidation(form) {
   }
 }
 
+function clearCustomerAuthValues() {
+  registerForm.reset();
+  loginForm.reset();
+  for (const input of document.querySelectorAll("#customer-auth-view input[required]")) {
+    input.readOnly = true;
+  }
+  clearAuthFormValidation(registerForm);
+  clearAuthFormValidation(loginForm);
+  registerFeedback.textContent = "";
+  loginFeedback.textContent = "";
+}
+
+window.addEventListener("pageshow", clearCustomerAuthValues);
+
 function setupAuthFormValidation(form, feedback) {
   for (const input of form.querySelectorAll("input[required]")) {
+    input.addEventListener("focus", () => {
+      input.readOnly = false;
+    });
     input.addEventListener("blur", () => updateAuthFieldError(input));
     input.addEventListener("input", () => {
       if (input.dataset.validationShown) updateAuthFieldError(input);
@@ -226,17 +266,16 @@ document.querySelector("#header-signup-link").addEventListener("click", (event) 
 });
 
 registerTab.addEventListener("click", () => {
-  registerTab.classList.add("active");
-  loginTab.classList.remove("active");
-  registerForm.hidden = false;
-  loginForm.hidden = true;
+  showAuthTab("register");
 });
 
 loginTab.addEventListener("click", () => {
-  loginTab.classList.add("active");
-  registerTab.classList.remove("active");
-  loginForm.hidden = false;
-  registerForm.hidden = true;
+  showAuthTab("login");
+});
+
+window.addEventListener("popstate", () => {
+  renderCustomerRoute();
+  checkCustomerSession();
 });
 
 for (const toggle of document.querySelectorAll("[data-toggle-password]")) {
@@ -266,7 +305,7 @@ registerForm.addEventListener("submit", async (event) => {
     clearAuthFormValidation(loginForm);
     loginForm.elements.namedItem("phone").value = registeredPhone;
     registerFeedback.textContent = "";
-    loginTab.click();
+    navigateCustomerRoute("/login");
     loginFeedback.textContent = result.message;
     loginFeedback.className = "form-feedback success-message";
   } catch (error) {
@@ -288,6 +327,7 @@ loginForm.addEventListener("submit", async (event) => {
     });
     loginForm.reset();
     clearAuthFormValidation(loginForm);
+    navigateCustomerRoute("/enquiry");
     setCustomerView(true);
   } catch (error) {
     loginFeedback.textContent = error.message;
@@ -299,16 +339,30 @@ logoutButton.addEventListener("click", async () => {
   try {
     await customerRequest("/api/customer/logout", { method: "POST" });
   } finally {
-    setCustomerView(false);
+    navigateCustomerRoute("/login", true);
   }
 });
 
 async function checkCustomerSession() {
+  const requestedRoute = window.location.pathname;
+  const wasInitialRootRoute = initialRootRoute;
+  initialRootRoute = false;
   try {
     const session = await customerRequest("/api/customer/session");
-    setCustomerView(session.authenticated);
+    if (window.location.pathname !== requestedRoute) return;
+    if (wasInitialRootRoute && requestedRoute === "/register") {
+      navigateCustomerRoute(session.authenticated ? "/enquiry" : "/register", true);
+      if (session.authenticated) setCustomerView(true);
+    } else if (requestedRoute === "/enquiry") {
+      if (session.authenticated) setCustomerView(true);
+      else navigateCustomerRoute("/login", true);
+    } else {
+      renderCustomerRoute();
+    }
   } catch {
-    setCustomerView(false);
+    if (window.location.pathname !== requestedRoute) return;
+    if (requestedRoute === "/enquiry") navigateCustomerRoute("/login", true);
+    else renderCustomerRoute();
   }
 }
 
@@ -342,5 +396,6 @@ enquiryForm.addEventListener("submit", async (event) => {
   }
 });
 
+renderCustomerRoute();
 loadCustomerProducts();
 checkCustomerSession();

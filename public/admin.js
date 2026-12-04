@@ -10,6 +10,9 @@ const editDialog = document.querySelector("#edit-dialog");
 const editForm = document.querySelector("#edit-form");
 const notificationButton = document.querySelector("#notification-button");
 const notificationCount = document.querySelector("#notification-count");
+if (window.location.pathname === "/admin.html") {
+  window.history.replaceState(null, "", "/admin");
+}
 let currentPage = 1;
 let pageCount = 1;
 let searchTimer;
